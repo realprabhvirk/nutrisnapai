@@ -179,6 +179,69 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   }
 
+  // ─── Thumbnails + safe storage ───────────────────────────────
+  // Full photos are ~200KB each; localStorage caps at ~5MB. Store small thumbs only.
+  function makeThumb(dataUrl, size = 160) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(1, size / Math.max(img.width, img.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(img.width * scale);
+        c.height = Math.round(img.height * scale);
+        c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL('image/jpeg', 0.7));
+      };
+      img.onerror = () => resolve('');
+      img.src = dataUrl;
+    });
+  }
+
+  function pruneStorage(aggressive = false) {
+    // Drop daily logs older than 7 days (or all but today when aggressive).
+    const keepDays = aggressive ? 0 : 7;
+    const cutoff = new Date(Date.now() - keepDays * 86400000).toISOString().split('T')[0];
+    const today = getTodayKey();
+    Object.keys(localStorage).forEach(k => {
+      if (k.startsWith('nutrisnap_daily_') && k !== today && k.slice(16) < cutoff) localStorage.removeItem(k);
+    });
+    if (aggressive) {
+      try {
+        const h = JSON.parse(localStorage.getItem('nutrisnap_history')) || [];
+        localStorage.setItem('nutrisnap_history', JSON.stringify(h.slice(0, Math.floor(h.length / 2))));
+      } catch { localStorage.removeItem('nutrisnap_history'); }
+    }
+  }
+
+  function safeSet(key, value) {
+    for (let i = 0; i < 4; i++) {
+      try { localStorage.setItem(key, value); return true; }
+      catch { pruneStorage(i > 0); }
+    }
+    return false;
+  }
+
+  // One-time cleanup for data saved before thumbnails existed.
+  async function shrinkStoredImages() {
+    pruneStorage();
+    const fix = async (key) => {
+      let list;
+      try { list = JSON.parse(localStorage.getItem(key)) || []; } catch { return; }
+      let changed = false;
+      for (const e of list) {
+        if (e.thumbnail && e.thumbnail.length > 30000) {
+          e.thumbnail = await makeThumb(e.thumbnail);
+          changed = true;
+        }
+      }
+      if (changed) safeSet(key, JSON.stringify(list));
+    };
+    await fix('nutrisnap_history');
+    for (const k of Object.keys(localStorage).filter(k => k.startsWith('nutrisnap_daily_'))) await fix(k);
+    updateRecentScans();
+    updateDailyTrackerUI();
+  }
+
   // ─── File Handlers (Camera & Gallery) ────────────────────────
   cameraBtn.addEventListener('click', () => cameraInput.click());
   galleryBtn.addEventListener('click', () => galleryInput.click());
@@ -225,6 +288,7 @@ document.addEventListener('DOMContentLoaded', () => {
     try {
       
       currentImageData = await compressImage(file);
+      currentImageData.thumb = await makeThumb(currentImageData.dataUrl);
       startAnalysis();
     } catch (err) {
       console.error('Image compression error:', err);
@@ -288,7 +352,7 @@ document.addEventListener('DOMContentLoaded', () => {
       currentRawData = data;
       currentMultiplier = 1.0;
       resetPortionChips();
-      currentHistoryId = saveToHistory(data, currentImageData.dataUrl);
+      currentHistoryId = saveToHistory(data, currentImageData.thumb || currentImageData.dataUrl);
       renderResults(data, currentMultiplier);
     } catch (err) {
       if (abortController.signal.aborted) return; // user cancelled
@@ -603,38 +667,40 @@ document.addEventListener('DOMContentLoaded', () => {
   }
 
   // ─── Log Meal to Today's Tracker ─────────────────────────────
+  const LOG_BTN_HTML = logMealBtn.innerHTML;
+  let logLock = false;
   logMealBtn.addEventListener('click', () => {
-    if (!currentRawData) return;
+    if (!currentRawData || logLock) return;
 
-    const scaledCalories = Math.round((currentRawData.totals?.calories || 0) * currentMultiplier);
-    const scaledProtein  = Math.round((currentRawData.totals?.protein_g || 0) * currentMultiplier);
-    const scaledCarbs    = Math.round((currentRawData.totals?.carbs_g || 0) * currentMultiplier);
-    const scaledFat      = Math.round((currentRawData.totals?.fat_g || 0) * currentMultiplier * 10) / 10;
-
+    const m = currentMultiplier;
+    const t = currentRawData.totals || {};
     const mealEntry = {
       id: Date.now(),
       time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       title: currentRawData.meal_name || (currentRawData.items || []).map(i => i.name).slice(0, 2).join(' & ') || 'Meal',
-      thumbnail: currentImageData.dataUrl,
-      calories: scaledCalories,
-      protein: scaledProtein,
-      carbs: scaledCarbs,
-      fat: scaledFat,
-      multiplier: currentMultiplier
+      thumbnail: currentImageData?.thumb || '',
+      calories: Math.round((t.calories || 0) * m),
+      protein: Math.round((t.protein_g || 0) * m),
+      carbs: Math.round((t.carbs_g || 0) * m),
+      fat: Math.round((t.fat_g || 0) * m * 10) / 10,
+      multiplier: m,
     };
 
-    saveDailyMeal(mealEntry);
+    if (!saveDailyMeal(mealEntry)) {
+      showToast("Couldn't save. Browser storage is full.");
+      return;
+    }
     updateDailyTrackerUI();
-    showToast(`Logged ${scaledCalories} kcal`);
+    showToast(`Logged ${mealEntry.calories} kcal`);
 
-    // Button feedback animation
-    const originalText = logMealBtn.innerHTML;
+    logLock = true;
     logMealBtn.innerHTML = '<i data-lucide="check"></i><span>Logged</span>';
     if (window.lucide) lucide.createIcons();
     setTimeout(() => {
-      logMealBtn.innerHTML = originalText;
+      logMealBtn.innerHTML = LOG_BTN_HTML;
       if (window.lucide) lucide.createIcons();
-    }, 2000);
+      logLock = false;
+    }, 1500);
   });
 
   // ─── Share Meal Breakdown ────────────────────────────────────
@@ -677,7 +743,7 @@ document.addEventListener('DOMContentLoaded', () => {
   function saveDailyMeal(entry) {
     const meals = getDailyMeals();
     meals.unshift(entry);
-    localStorage.setItem(getTodayKey(), JSON.stringify(meals));
+    return safeSet(getTodayKey(), JSON.stringify(meals));
   }
 
   function updateDailyTrackerUI() {
@@ -732,7 +798,7 @@ document.addEventListener('DOMContentLoaded', () => {
       dailyMealsList.innerHTML = meals.map(m => `
         <div class="logged-meal-item">
           <div class="item-thumb">
-            <img src="${m.thumbnail}" alt="Meal">
+            ${m.thumbnail ? `<img src="${m.thumbnail}" alt="">` : ''}
           </div>
           <div class="item-details">
             <strong>${escapeHtml(m.title)}</strong>
@@ -751,7 +817,7 @@ document.addEventListener('DOMContentLoaded', () => {
           e.stopPropagation();
           const id = parseInt(btn.getAttribute('data-delete-id'));
           const filtered = getDailyMeals().filter(m => m.id !== id);
-          localStorage.setItem(getTodayKey(), JSON.stringify(filtered));
+          safeSet(getTodayKey(), JSON.stringify(filtered));
           updateDailyTrackerUI();
           showToast('Meal removed');
         });
@@ -809,12 +875,9 @@ document.addEventListener('DOMContentLoaded', () => {
     history.unshift(entry);
     if (history.length > MAX_HISTORY) history.pop();
 
-    try {
-      localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
-    } catch {
-      // Storage quota exceeded — keep top 5
+    if (!safeSet(HISTORY_KEY, JSON.stringify(history))) {
       while (history.length > 5) history.pop();
-      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {}
+      safeSet(HISTORY_KEY, JSON.stringify(history));
     }
 
     updateHistoryBadge();
@@ -831,7 +894,7 @@ document.addEventListener('DOMContentLoaded', () => {
     h.calories = data.totals?.calories || 0;
     h.items = data.meal_name || (data.items || []).map(i => i.name).slice(0, 3).join(', ');
     h.fullData = data;
-    try { localStorage.setItem(HISTORY_KEY, JSON.stringify(history)); } catch {}
+    safeSet(HISTORY_KEY, JSON.stringify(history));
     updateRecentScans();
   }
 
@@ -881,7 +944,7 @@ document.addEventListener('DOMContentLoaded', () => {
           const id = parseInt(item.getAttribute('data-history-id'));
           const found = history.find(h => h.id === id);
           if (found && found.fullData) {
-            currentImageData = { dataUrl: found.thumbnail, base64: '', mimeType: 'image/jpeg' };
+            currentImageData = { dataUrl: found.thumbnail, thumb: found.thumbnail, base64: '', mimeType: 'image/jpeg' };
             currentRawData = found.fullData;
             currentHistoryId = found.id;
             currentMultiplier = 1.0;
@@ -916,7 +979,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const id = parseInt(thumb.getAttribute('data-recent-id'));
         const found = history.find(h => h.id === id);
         if (found && found.fullData) {
-          currentImageData = { dataUrl: found.thumbnail, base64: '', mimeType: 'image/jpeg' };
+          currentImageData = { dataUrl: found.thumbnail, thumb: found.thumbnail, base64: '', mimeType: 'image/jpeg' };
           currentRawData = found.fullData;
           currentHistoryId = found.id;
           currentMultiplier = 1.0;
@@ -1120,7 +1183,7 @@ document.addEventListener('DOMContentLoaded', () => {
       sec.style.display = '';
       $('homeMealsList').innerHTML = meals.slice(0, 3).map(m => `
         <div class="logged-meal-item">
-          <div class="item-thumb"><img src="${m.thumbnail}" alt=""></div>
+          <div class="item-thumb">${m.thumbnail ? `<img src="${m.thumbnail}" alt="">` : ''}</div>
           <div class="item-details">
             <strong>${escapeHtml(m.title)}</strong>
             <span class="item-meta">${m.time} &bull; P:${m.protein}g C:${m.carbs}g F:${m.fat}g</span>
@@ -1212,4 +1275,5 @@ document.addEventListener('DOMContentLoaded', () => {
   updateHistoryBadge();
   updateNudge();
   updateHome();
+  shrinkStoredImages();
 });
