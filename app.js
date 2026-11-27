@@ -295,6 +295,7 @@ document.addEventListener('DOMContentLoaded', () => {
   // ═══════════════ Views & tabs ═══════════════
   const VIEWS = ['Home', 'Train', 'Coach', 'Me', 'Preview', 'Results', 'Error'];
   let currentView = 'Home';
+  let pendingReload = false; // set when an update arrives at a bad moment
   function showView(name) {
     VIEWS.forEach(v => { $(`view${v}`).hidden = v !== name; });
     currentView = name;
@@ -305,6 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     if (name === 'Coach') renderCoach();
     if (name === 'Me') fillProfileForm();
     icons();
+    if (pendingReload) setTimeout(() => { if (safeToReload()) requestReload(); }, 300);
   }
   function goHome() {
     if (abortController) abortController.abort();
@@ -1460,7 +1462,52 @@ document.addEventListener('DOMContentLoaded', () => {
   $('installModal').addEventListener('click', e => { if (e.target === $('installModal')) closeInstall(); });
 
   // ═══════════════ Boot ═══════════════
-  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  // ═══════════════ Updates ═══════════════
+  // Every open already gets the latest code (network-first service worker). This also picks up
+  // a deploy while the app sits open in the background, and reloads at a safe moment.
+  // localStorage is untouched, so profile, XP, plan and logs survive every update.
+  let swReg = null, shellHash = null, hiddenAt = 0;
+  const hadController = 'serviceWorker' in navigator && !!navigator.serviceWorker.controller;
+  const safeToReload = () => $('onboard').hidden && $('videoPop').hidden && !coachBusy && !planBusy
+    && ['Home', 'Train', 'Me', 'Coach'].includes(currentView) && !$('askSubmitBtn').disabled;
+  function requestReload() {
+    if (!safeToReload()) { pendingReload = true; return; }
+    showToast('Updating Sucha…');
+    setTimeout(() => location.reload(), 700);
+  }
+  function hashText(s) { let h = 5381; for (let i = 0; i < s.length; i++) h = ((h << 5) + h + s.charCodeAt(i)) | 0; return h; }
+  async function fetchShellHash() {
+    try {
+      const texts = await Promise.all(['/', '/app.js', '/styles.css'].map(u =>
+        fetch(`${u}?__check=${Date.now()}`, { cache: 'no-store' }).then(r => (r.ok ? r.text() : ''))));
+      return texts.every(Boolean) ? hashText(texts.join('|')) : null;
+    } catch { return null; }
+  }
+  async function checkForUpdate() {
+    if (swReg) swReg.update().catch(() => {});
+    const h = await fetchShellHash();
+    if (h == null) return;
+    if (shellHash == null) { shellHash = h; return; }
+    if (h !== shellHash) requestReload();
+  }
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.register('sw.js', { updateViaCache: 'none' }).then(r => { swReg = r; }).catch(() => {});
+    navigator.serviceWorker.addEventListener('controllerchange', () => { if (hadController) requestReload(); });
+  }
+  setTimeout(checkForUpdate, 5000); // remember what's running
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) { hiddenAt = Date.now(); return; }
+    if (pendingReload) return requestReload();
+    if (Date.now() - hiddenAt > 30000) checkForUpdate();
+  });
+  $('meUpdate').addEventListener('click', async () => {
+    showToast('Updating Sucha…');
+    try {
+      if (window.caches) await Promise.all((await caches.keys()).map(k => caches.delete(k)));
+      if (swReg) await swReg.update();
+    } catch {}
+    setTimeout(() => location.reload(), 500);
+  });
   showView('Home');
   shrinkStoredImages().then(() => { if (currentView === 'Home') renderHome(); });
 

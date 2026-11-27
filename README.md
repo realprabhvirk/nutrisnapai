@@ -26,6 +26,10 @@ npx wrangler pages dev . --binding GEMINI_API_KEY=your-key
 - `POST /api/plan` — `{ profile, note }` → 7-day training plan
 - `POST /api/coach` — `{ message, history, profile, context }` → `{ reply }` (Soorma AI chat)
 
+## Updates
+
+Just push to `main`. The service worker is network-first for app code, so every open loads the latest deploy (cache is only the offline fallback). If the app is left open in the background, it checks for a new deploy when it comes back to the foreground and reloads itself at a safe moment (not mid-onboarding, mid-scan or mid-chat). Users can also tap Me → Update app. localStorage is never cleared by an update.
+
 ## Progress system
 
 XP: +10 per meal logged (max 5/day), +25 for hitting the protein target, +60 per workout, +5 per weigh-in, +10 streak bonus per consecutive day, -15 for logging junk.
