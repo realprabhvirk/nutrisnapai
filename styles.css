@@ -487,3 +487,36 @@ img { display: block; }
 
 .bubble.ai.shame { background: var(--fat-soft); border-color: #F3C9C4; color: #7B2A22; }
 .bubble.ai.praise { background: var(--kesri-soft); border-color: #F6D2AE; }
+
+/* ── Buttons v2: heavier, matches the Cinzel brand type ── */
+.ob-cta, .pill-btn.block, .video-card .pill-btn, .modal-card > .pill-btn {
+  width: 100%; height: 58px; padding: 0 20px; border: none; border-radius: 16px;
+  font-family: var(--serif); font-size: 1.08rem; font-weight: 800; letter-spacing: .06em; text-transform: uppercase;
+  color: #fff; background: linear-gradient(180deg, #2E2721 0%, #15110D 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -4px 0 rgba(0,0,0,.45), 0 8px 18px rgba(30,20,10,.28);
+  transition: transform .12s var(--ease), box-shadow .12s var(--ease), opacity .15s;
+}
+.ob-cta.kesri, .pill-btn.block.pill-kesri {
+  background: linear-gradient(180deg, #F59A3E 0%, #E46F0C 100%);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), inset 0 -4px 0 #A9500A, 0 8px 20px rgba(238,125,26,.42);
+  text-shadow: 0 1px 0 rgba(120,50,0,.35);
+}
+.pill-btn.block.pill-ghost { background: var(--card); color: var(--text); border: 1.5px solid var(--border); box-shadow: inset 0 -4px 0 var(--border); }
+.ob-cta:active, .pill-btn.block:active, .video-card .pill-btn:active, .modal-card > .pill-btn:active {
+  transform: translateY(3px);
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.12), inset 0 -1px 0 rgba(0,0,0,.45), 0 3px 8px rgba(30,20,10,.22);
+}
+.ob-cta.kesri:active, .pill-btn.block.pill-kesri:active { box-shadow: inset 0 1px 0 rgba(255,255,255,.3), inset 0 -1px 0 #A9500A, 0 3px 10px rgba(238,125,26,.35); }
+.ob-cta:disabled, .pill-btn.block:disabled { opacity: .4; box-shadow: none; transform: none; }
+.pill-btn.block svg { width: 19px; height: 19px; }
+.video-card .pill-btn { height: 52px; font-size: 1rem; }
+.ob-skip { font-size: .9rem; font-weight: 700; color: var(--muted); padding: 10px; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Smaller pills: heavier type and a pressable bottom edge */
+.pill-btn { height: 40px; font-weight: 800; letter-spacing: .01em; }
+.pill-btn.pill-sm { height: 32px; }
+.pill-primary { background: linear-gradient(180deg, #2E2721, #15110D); box-shadow: inset 0 -2px 0 rgba(0,0,0,.45), 0 3px 8px rgba(30,20,10,.2); }
+.pill-kesri { background: linear-gradient(180deg, #F59A3E, #E46F0C); box-shadow: inset 0 -2px 0 #A9500A, 0 4px 10px rgba(238,125,26,.32); }
+.pill-ghost { border: 1.5px solid var(--border); box-shadow: inset 0 -2px 0 var(--border); }
+.pill-danger { box-shadow: inset 0 -2px 0 #F2C3BE; }
+.pill-btn:active { transform: translateY(2px); }

@@ -464,7 +464,7 @@ document.addEventListener('DOMContentLoaded', () => {
         <img src="${mascot('flex')}" alt="">
         <h3 style="font-family:var(--serif)">No plan yet, veer</h3>
         <p class="muted">Soorma builds your week from your goal, schedule and experience.</p>
-        <button class="pill-btn pill-kesri" id="buildPlan" ${planBusy ? 'disabled' : ''}>${planBusy ? 'Forging…' : 'Build my plan'}</button>
+        <button class="pill-btn pill-kesri block" id="buildPlan" ${planBusy ? 'disabled' : ''}>${planBusy ? 'Forging…' : 'Build my plan'}</button>
         <p class="ob-err" id="planErr"></p>
       </div>`;
       $('buildPlan').addEventListener('click', () => rebuildPlan(''));
