@@ -23,7 +23,8 @@ Return ONLY JSON in this shape:
   "goal_insights": [{"status": "good", "text": "High protein for a fat-loss day: 51g covers about a third of your target."}],
   "improvements": [{"title": "Swap white rice for cauliflower rice", "benefit": "Saves about 150 kcal and adds fiber."}],
   "junk": false,
-  "junk_roast": ""
+  "junk_roast": "",
+  "clean": true
 }
 
 goal_insights: 2 to 3 short items that judge this meal against the user's goal, calorie target and body (status is "good", "watch" or "info"). Be specific with numbers. If there is no profile, return an empty array.
@@ -31,6 +32,7 @@ goal_insights: 2 to 3 short items that judge this meal against the user's goal, 
 improvements: exactly 3 realistic, specific ways to make THIS meal healthier or better aligned with the user's goal (swap, add, remove or change cooking method). Each has a short "title" (an action) and a one-sentence "benefit" with a number where possible. Easy to do at home.
 
 junk: true if the meal is mostly junk food (fast food, deep fried food, sugary drinks or energy drinks, candy, pastries, desserts, chips, heavily processed snacks, alcohol). A normal home meal with a little sauce is NOT junk. If junk is true, junk_roast is one short, savage but good-natured line calling the user a Lucha for eating it. Otherwise junk_roast is an empty string.
+clean: true only if the meal is genuinely good, disciplined fuel for this user's goal (whole foods, solid protein, sensible portion, little added sugar or fried food). If clean is true, health_tip starts with "AKAAAL!". junk and clean can never both be true.
 
 Rules:
 - All numbers are numbers, not strings. totals must equal the sum of items.

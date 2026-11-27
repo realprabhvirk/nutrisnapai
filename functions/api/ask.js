@@ -2,7 +2,7 @@
 //   -> { reply: string, analysis: object | null }
 // If the user corrects the meal (different dish, added/removed ingredient,
 // different amount) the model returns a full re-analysis in `analysis`.
-import { CORS, reply, profileText, parseJson, generate, VOICE } from "../_ai.js";
+import { CORS, reply, profileText, parseJson, generate, VOICE, applyVerdict } from "../_ai.js";
 
 const SYSTEM = `${VOICE}
 
@@ -13,8 +13,10 @@ A) A correction or change: the dish is something else, an ingredient was added/r
    -> Recompute the WHOLE analysis with that change applied. Keep everything that was not changed. Return it in "analysis" using exactly the same JSON shape as the current analysis (meal_name, items, totals, dietary_tags, summary, health_tip, goal_insights, improvements, junk, junk_roast). Totals must equal the sum of items. Update meal_name, summary, health_tip, goal_insights and improvements (3 ideas) if they no longer fit.
 B) A question or conversation: answer it. Set "analysis" to null.
 
+Also judge the message: "lucha" if they ask about or admit to something undisciplined (adding junk, extra sugar, eating it as a cheat, skipping training after it, excuses), "soorma" if the meal or their plan for it is genuinely clean and disciplined, otherwise "neutral". Lucha replies start with "SHAMEFUL, SHAMEFUL, SHAMEFUL."; soorma replies start with "AKAAAL!".
+
 Always return ONLY this JSON:
-{"reply": "...", "analysis": null}
+{"verdict": "neutral", "reply": "...", "analysis": null}
 
 Reply: 1 to 3 short sentences, specific to this meal and this person's profile and goal. For corrections, say what changed and the new calorie total.`;
 
@@ -55,7 +57,8 @@ User message: ${String(body.question).slice(0, 800)}`;
       return reply({ reply: text.trim() || "I couldn't answer that. Try rephrasing.", analysis: null });
     }
     const valid = out.analysis && out.analysis.totals && Array.isArray(out.analysis.items);
-    return reply({ reply: out.reply || "Updated.", analysis: valid ? out.analysis : null });
+    const verdict = ["lucha", "soorma"].includes(out.verdict) ? out.verdict : "neutral";
+    return reply({ reply: applyVerdict(out.reply || "Updated.", verdict), verdict, analysis: valid ? out.analysis : null });
   } catch (err) {
     return reply({ error: err.message }, err.status || 500);
   }

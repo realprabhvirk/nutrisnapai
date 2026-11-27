@@ -32,9 +32,23 @@ document.addEventListener('DOMContentLoaded', () => {
     setTimeout(() => splash.remove(), 500);
     if (!localStorage.getItem(K.onboarded)) startOnboarding();
   }
-  splash.addEventListener('click', hideSplash);
-  window.addEventListener('load', () => setTimeout(hideSplash, Math.max(0, 1800 - (Date.now() - splashStart))));
-  setTimeout(hideSplash, 4000);
+  // Fake loading: ~3.6s, eased percentage with a couple of believable stalls.
+  const SPLASH_MS = 3600;
+  const SPLASH_CURVE = [[0, 0], [0.12, 9], [0.28, 31], [0.38, 38], [0.5, 54], [0.62, 63], [0.74, 79], [0.86, 91], [0.94, 97], [1, 100]];
+  const SPLASH_MSGS = [[0, 'Waking up Soorma…'], [30, 'Loading your plan…'], [60, 'Counting your macros…'], [88, 'Chardi Kala…']];
+  function splashTick() {
+    const t = Math.min((Date.now() - splashStart) / SPLASH_MS, 1);
+    let i = 1; while (SPLASH_CURVE[i][0] < t) i++;
+    const [t0, v0] = SPLASH_CURVE[i - 1], [t1, v1] = SPLASH_CURVE[i];
+    const pct = Math.round(v0 + (v1 - v0) * ((t - t0) / (t1 - t0 || 1)));
+    $('splashPct').textContent = `${pct}%`;
+    $('splashBar').style.width = `${pct}%`;
+    $('splashMsg').textContent = SPLASH_MSGS.filter(m => pct >= m[0]).pop()[1];
+    if (t < 1) requestAnimationFrame(splashTick);
+    else setTimeout(hideSplash, 250);
+  }
+  requestAnimationFrame(splashTick);
+  setTimeout(hideSplash, SPLASH_MS + 1500); // safety net
 
   // ═══════════════ Storage ═══════════════
   const K = {
@@ -224,6 +238,16 @@ document.addEventListener('DOMContentLoaded', () => {
     });
     icons();
   }
+  // iOS only allows sound on media that was started by a tap. Call this inside a tap
+  // (send, scan) so the video can play with sound when the AI answer comes back.
+  let vidUnlocked = false;
+  function unlockVideo() {
+    if (vidUnlocked || !$('videoPop').hidden) return;
+    vidUnlocked = true;
+    vid.muted = true;
+    const pl = vid.play();
+    if (pl) pl.then(() => { vid.pause(); vid.currentTime = 0; vid.muted = false; }).catch(() => { vidUnlocked = false; vid.muted = false; });
+  }
   $('soundBtn').addEventListener('click', () => {
     vid.muted = false; vid.currentTime = 0; vid.play().catch(() => {});
     $('soundBtn').hidden = true;
@@ -395,8 +419,9 @@ document.addEventListener('DOMContentLoaded', () => {
     </div>`;
   }
 
-  $('scanHero').addEventListener('click', () => $('photoInput').click());
-  $('tabScan').addEventListener('click', () => $('photoInput').click());
+  const openCamera = () => { unlockVideo(); $('photoInput').click(); };
+  $('scanHero').addEventListener('click', openCamera);
+  $('tabScan').addEventListener('click', openCamera);
   $('openDailyBtn').addEventListener('click', openDaily);
   $('homeViewAll').addEventListener('click', openDaily);
   $('quickAsk').addEventListener('submit', e => {
@@ -575,7 +600,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const thread = $('coachThread');
     thread.innerHTML = '';
     const p = getProfile();
-    coachBubble('ai', `Sat Sri Akaal${p.name ? `, ${p.name}` : ', veer'}. Food, training or a kick up the backside. What do you need?`);
+    coachBubble('ai', `Sat Sri Akaal${p.name ? `, ${p.name}` : ', veer'}. No excuses in here. Food or training, what do you need?`);
     getCoach().forEach(m => coachBubble(m.role, m.text));
     $('coachChips').hidden = getCoach().length > 0;
     setTimeout(scrollCoach, 30);
@@ -598,6 +623,7 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   async function sendCoach(text) {
     if (coachBusy) return;
+    unlockVideo();
     coachBusy = true;
     $('coachSend').disabled = true;
     $('coachChips').hidden = true;
@@ -611,7 +637,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.error) { coachBubble('ai', data.error, 'error'); return; }
       hist.push({ role: 'user', text }, { role: 'ai', text: data.reply });
       LS.set(K.coach, hist.slice(-40));
-      coachBubble('ai', data.reply);
+      coachBubble('ai', data.reply, data.verdict === 'lucha' ? 'shame' : data.verdict === 'soorma' ? 'praise' : '');
+      if (data.verdict === 'lucha') showShame('SHAMEFUL, SHAMEFUL, SHAMEFUL.', 'A Soorma doesn\'t even ask that.');
+      if (data.verdict === 'soorma') akaal('That\'s Soorma behaviour. Keep it up.', 'flex');
     } catch {
       typing.remove();
       coachBubble('ai', 'Could not reach Soorma. Check your connection.', 'error');
@@ -1070,7 +1098,9 @@ document.addEventListener('DOMContentLoaded', () => {
       if (data.junk) {
         recordJunk();
         renderJourney();
-        showShame('LUCHA ALERT.', data.junk_roast || 'Junk food? Shameful. A Soorma fuels better than this.');
+        showShame('SHAMEFUL, SHAMEFUL, SHAMEFUL.', data.junk_roast || 'Junk food? A Soorma fuels better than this.');
+      } else if (data.clean) {
+        setTimeout(() => akaal('Clean fuel. That\'s how a Soorma eats.', 'flex'), 500);
       }
     } catch (err) {
       if (abortController.signal.aborted) return;
@@ -1088,7 +1118,7 @@ document.addEventListener('DOMContentLoaded', () => {
   $('cancelBtn').addEventListener('click', goHome);
   $('resultsBack').addEventListener('click', goHome);
   $('errorHome').addEventListener('click', goHome);
-  $('scanAgainBtn').addEventListener('click', () => $('photoInput').click());
+  $('scanAgainBtn').addEventListener('click', () => openCamera());
   $('retryBtn').addEventListener('click', () => (currentImageData?.base64 ? startAnalysis() : $('photoInput').click()));
 
   // Portions
@@ -1244,6 +1274,7 @@ document.addEventListener('DOMContentLoaded', () => {
   document.querySelectorAll('.ask-prompt-chip').forEach(c => c.addEventListener('click', () => askAboutMeal(c.dataset.q)));
   async function askAboutMeal(q) {
     if (!currentRawData || $('askSubmitBtn').disabled) return;
+    unlockVideo();
     addBubble('user', q);
     $('askInput').value = '';
     $('askSubmitBtn').disabled = true;
@@ -1254,7 +1285,9 @@ document.addEventListener('DOMContentLoaded', () => {
       chatLog.push({ role: 'user', text: q });
       if (data.error) { addBubble('ai', data.error, 'error'); return; }
       chatLog.push({ role: 'ai', text: data.reply });
-      addBubble('ai', data.reply);
+      addBubble('ai', data.reply, data.verdict === 'lucha' ? 'shame' : data.verdict === 'soorma' ? 'praise' : '');
+      if (data.verdict === 'lucha') showShame('SHAMEFUL, SHAMEFUL, SHAMEFUL.', '');
+      if (data.verdict === 'soorma' && !data.analysis) akaal('Clean choice. Keep it up.', 'flex');
       if (data.analysis) {
         currentRawData = data.analysis;
         currentMultiplier = 1;
