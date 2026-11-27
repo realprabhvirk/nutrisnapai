@@ -1,0 +1,38 @@
+// POST /api/coach  { message, history?, profile?, context? }  ->  { reply }
+// General Soorma AI chat: food, training, discipline.
+import { CORS, reply, profileText, parseJson, generate, VOICE } from "../_ai.js";
+
+const SYSTEM = `${VOICE}
+
+This is the open chat. The user can ask anything about food, nutrition, training, recovery or discipline. Use their profile, today's numbers and their plan to make every answer specific to them.
+
+Return ONLY JSON: {"reply": "..."}
+
+Reply: usually 2 to 5 sentences. Use short lists (one item per line, starting with "- ") only when listing foods, exercises or steps. Stay on health, fitness, food and discipline; if asked about something else, bring it back to the mission in one line.`;
+
+export const onRequestOptions = () => new Response(null, { headers: CORS });
+
+export async function onRequestPost({ request, env }) {
+  try {
+    const body = await request.json().catch(() => null);
+    if (!body?.message) return reply({ error: "Missing message." }, 400);
+
+    const history = (body.history || [])
+      .slice(-10)
+      .map((m) => `${m.role === "user" ? "User" : "Soorma"}: ${String(m.text).slice(0, 600)}`)
+      .join("\n");
+
+    const ctx = body.context ? JSON.stringify(body.context).slice(0, 3000) : "none";
+    const text = await generate(env, {
+      system: SYSTEM,
+      temperature: 0.6,
+      parts: [{ text: `User profile: ${profileText(body.profile)}\n\nToday and plan context: ${ctx}\n\nRecent chat:\n${history || "(none)"}\n\nUser: ${String(body.message).slice(0, 1000)}` }],
+    });
+
+    let out;
+    try { out = parseJson(text); } catch { out = { reply: text.trim() }; }
+    return reply({ reply: out.reply || "Say that again, veer." });
+  } catch (err) {
+    return reply({ error: err.message }, err.status || 500);
+  }
+}

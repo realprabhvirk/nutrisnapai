@@ -1,17 +1,16 @@
-# NutriSnap
+# Sucha Nutrition
 
-Photograph a meal, get calories and macros tailored to your profile. Chat with the nutritionist to correct the dish or ingredients and it recalculates.
+From Lucha to Soorma. A browser PWA: scan meals for calories and macros, follow an AI-built training plan, chat with Soorma AI about food and training, and level up from Lucha to Soorma.
 
-- Static front end (`index.html`, `styles.css`, `app.js`) + Cloudflare Pages Functions in `functions/`.
-- Profile, scan history and daily log are stored in the browser (localStorage).
+- Static front end (`index.html`, `styles.css`, `app.js`, `assets/`) + Cloudflare Pages Functions in `functions/`.
+- Everything the user enters (profile, plan, XP, logs, chat) is stored in the browser (localStorage). No accounts.
+- The previous NutriSnap app is kept in `backup/nutrisnap-v1/`.
 
 ## Deploy (Cloudflare Pages)
 
 1. Connect the repo. Framework preset: None. No build command. Output directory: `/`.
 2. Settings → Variables and Secrets → add a **secret** named `GEMINI_API_KEY`.
 3. Optional: `AI_MODEL` to override the model (default `gemini-3.5-flash-lite`). Change the variable and redeploy, no code change needed.
-
-The key is only read server-side by the functions; it is never in the front-end code.
 
 ## Local dev
 
@@ -21,5 +20,14 @@ npx wrangler pages dev . --binding GEMINI_API_KEY=your-key
 
 ## Endpoints
 
-- `POST /api/analyze` — `{ image, mimeType, profile }` → nutrition JSON
-- `POST /api/ask` — `{ question, analysis, profile, history }` → `{ reply, analysis }`; `analysis` is a full re-analysis when the user corrects the meal.
+- `POST /api/analyze` — `{ image, mimeType, profile }` → nutrition JSON, incl. `junk`, `junk_roast`, `goal_insights`, `improvements`
+- `POST /api/ask` — `{ question, analysis, profile, history }` → `{ reply, analysis }` (re-analysis when the user corrects the meal)
+- `POST /api/recipe` — `{ suggestion, analysis, profile }` → method for one improvement
+- `POST /api/plan` — `{ profile, note }` → 7-day training plan
+- `POST /api/coach` — `{ message, history, profile, context }` → `{ reply }` (Soorma AI chat)
+
+## Progress system
+
+XP: +10 per meal logged (max 5/day), +25 for hitting the protein target, +60 per workout, +5 per weigh-in, +10 streak bonus per consecutive day, -15 for logging junk.
+Ranks: Lucha (0) → Mehnati (300) → Sher (900) → Yodha (2000) → Soorma (4000).
+Lucha meter: starts at the onboarding quiz score, falls as XP grows, +5% per junk scan in the last 7 days.

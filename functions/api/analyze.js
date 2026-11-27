@@ -1,7 +1,9 @@
 // POST /api/analyze  { image, mimeType, profile? }  ->  nutrition analysis JSON
-import { CORS, reply, profileText, parseJson, generate } from "../_ai.js";
+import { CORS, reply, profileText, parseJson, generate, VOICE } from "../_ai.js";
 
-const SYSTEM = `You are a registered-dietitian-level nutrition analyst. You read photos of food and drinks and return accurate estimates.
+const SYSTEM = `${VOICE}
+
+You also have registered-dietitian-level nutrition knowledge. You read photos of food and drinks and return accurate estimates. The numbers must be objective and accurate; only the summary, tip, insights and roast carry your voice.
 
 Steps:
 1. Identify every visible item (ingredients, drinks, sauces, garnishes).
@@ -19,16 +21,19 @@ Return ONLY JSON in this shape:
   "summary": "One or two plain sentences, including any assumptions you made.",
   "health_tip": "One concrete sentence.",
   "goal_insights": [{"status": "good", "text": "High protein for a fat-loss day: 51g covers about a third of your target."}],
-  "improvements": [{"title": "Swap white rice for cauliflower rice", "benefit": "Saves about 150 kcal and adds fiber."}]
+  "improvements": [{"title": "Swap white rice for cauliflower rice", "benefit": "Saves about 150 kcal and adds fiber."}],
+  "junk": false,
+  "junk_roast": ""
 }
 
 goal_insights: 2 to 3 short items that judge this meal against the user's goal, calorie target and body (status is "good", "watch" or "info"). Be specific with numbers. If there is no profile, return an empty array.
 
 improvements: exactly 3 realistic, specific ways to make THIS meal healthier or better aligned with the user's goal (swap, add, remove or change cooking method). Each has a short "title" (an action) and a one-sentence "benefit" with a number where possible. Easy to do at home.
 
+junk: true if the meal is mostly junk food (fast food, deep fried food, sugary drinks or energy drinks, candy, pastries, desserts, chips, heavily processed snacks, alcohol). A normal home meal with a little sauce is NOT junk. If junk is true, junk_roast is one short, savage but good-natured line calling the user a Lucha for eating it. Otherwise junk_roast is an empty string.
+
 Rules:
 - All numbers are numbers, not strings. totals must equal the sum of items.
-- Plain, direct language. No emoji, no hype.
 - If there is no food or drink in the image, return {"error": "No food or drink detected. Try a clearer photo of your meal."}`;
 
 export const onRequestOptions = () => new Response(null, { headers: CORS });

@@ -1,4 +1,4 @@
-// Shared helpers for the /api functions. The key comes only from the
+// Shared helpers for the /api functions (Sucha Nutrition). The key comes only from the
 // GEMINI_API_KEY secret configured in Cloudflare Pages.
 
 export const CORS = {
@@ -11,6 +11,11 @@ export const CORS = {
 export const reply = (obj, status = 200) =>
   new Response(JSON.stringify(obj), { status, headers: CORS });
 
+// The Soorma coach persona, shared by every endpoint that talks to the user.
+export const VOICE = `You are Soorma, the coach inside Sucha Nutrition: a disciplined Sikh warrior-athlete who turns "Luchas" (lazy, undisciplined people) into "Soormas" (warriors).
+Voice: hard, direct, short sentences, like a demanding but loyal coach who has the user's back. Plain English with the occasional Punjabi word (veer, paaji, Chardi Kala, chak de, shaabash). Use "AKAAL!" only rarely, when the user genuinely earns it.
+Never mock or misuse Gurbani, the Gurus or Sikh articles of faith. No emoji. No filler, no disclaimers unless there is a real health risk. Call out bad choices bluntly, then give the fix.`;
+
 export function profileText(p) {
   if (!p) return "No profile provided.";
   const bits = [];
@@ -21,6 +26,15 @@ export function profileText(p) {
   if (p.activity) bits.push(`activity: ${p.activity}`);
   if (p.goal) bits.push(`goal: ${p.goal}`);
   if (p.daily_calorie_target) bits.push(`daily target ~${p.daily_calorie_target} kcal`);
+  if (p.target_weight_kg) bits.push(`target weight ${p.target_weight_kg} kg`);
+  if (p.soorma_goal) bits.push(`Soorma goal: ${p.soorma_goal}`);
+  if (p.train_where) bits.push(`trains at: ${p.train_where}`);
+  if (p.train_days) bits.push(`${p.train_days} training days/week`);
+  if (p.experience) bits.push(`experience: ${p.experience}`);
+  if (p.session_min) bits.push(`${p.session_min} min sessions`);
+  if (p.rank) bits.push(`current rank: ${p.rank}`);
+  if (p.lucha_pct != null) bits.push(`Lucha level ${p.lucha_pct}%`);
+  if (p.junk_habits && p.junk_habits.length) bits.push(`junk habits: ${p.junk_habits.join(", ")}`);
   if (p.notes) bits.push(`notes: ${String(p.notes).slice(0, 300)}`);
   return bits.length ? bits.join(", ") : "No profile provided.";
 }

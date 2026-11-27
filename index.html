@@ -2,199 +2,289 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="NutriSnap">
-  <meta name="theme-color" content="#ffffff">
-  <meta name="description" content="Photograph a meal and get calories and macros, personalized to you.">
-  
-  <title>NutriSnap</title>
-  
-  <!-- PWA Manifest -->
-  <link rel="manifest" href="manifest.json">
-  
-  <!-- Apple Touch Icons & Meta -->
-  <link rel="apple-touch-icon" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" sizes="512x512" href="icons/icon-512.png">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Sucha">
+  <meta name="theme-color" content="#F4ECE4">
   <meta name="format-detection" content="telephone=no">
-  
+  <meta name="description" content="From Lucha to Soorma. Scan your meals, train with an AI plan and level up.">
+  <title>Sucha Nutrition</title>
+
+  <link rel="manifest" href="manifest.json">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+  <link rel="icon" type="image/png" sizes="48x48" href="icons/favicon-48.png">
+
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  
-  <!-- Lucide Icons -->
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
   <script src="https://unpkg.com/lucide@0.344.0/dist/umd/lucide.min.js"></script>
-  
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
 
-  <!-- App Shell -->
-  <div class="app" id="app">
+  <!-- Splash / loading screen (every launch) -->
+  <div class="splash" id="splash">
+    <img src="assets/poster.webp" alt="Sucha Nutrition">
+    <div class="splash-bar"><i></i></div>
+  </div>
 
-    <!-- Status Bar Spacer (iOS Notch & Dynamic Island) -->
+  <div class="app" id="app">
     <div class="status-bar-spacer"></div>
 
-    <!-- Top Header -->
     <header class="header">
       <button class="brand" id="homeBtn" aria-label="Home">
-        <span class="app-logo"><i data-lucide="scan-line"></i></span>
-        <span class="app-title">Nutri<span>Snap</span></span>
+        <img src="assets/khanda.png" alt="">
+        <span class="brand-text"><b>SUCHA</b><small>NUTRITION</small></span>
       </button>
-
-      <div class="header-right">
-        <button class="daily-pill-btn" id="dailyPillBtn" title="Today's log">
-          <span class="daily-pill-val" id="headerDailyCals">0</span>
-          <span class="daily-pill-unit">kcal</span>
-        </button>
-        <button class="icon-btn" id="historyBtn" title="History" aria-label="History">
-          <i data-lucide="clock"></i>
-          <span class="history-badge" id="historyBadge" style="display:none">0</span>
-        </button>
-        <button class="icon-btn" id="profileBtn" title="Your profile" aria-label="Profile">
-          <i data-lucide="user"></i>
-        </button>
-      </div>
+      <button class="rank-chip" id="rankChip" aria-label="Your rank">
+        <span id="rankChipName">Lucha</span>
+        <span class="rank-chip-xp" id="rankChipXp">0 XP</span>
+      </button>
     </header>
 
-    <!-- Main Content Area -->
     <main class="main-content" id="mainContent">
 
-      <!-- ============================================== -->
-      <!-- SECTION 1: UPLOAD & CAMERA                     -->
-      <!-- ============================================== -->
-      <section class="upload-section" id="uploadSection">
-        
-        <div class="upload-hero">
-          <span class="home-date" id="homeDate"></span>
-          <h2 id="homeGreeting">Hello</h2>
+      <!-- ═════════ HOME ═════════ -->
+      <section class="view" id="viewHome">
+        <div class="hello">
+          <span class="kicker" id="homeDate"></span>
+          <h2 id="homeGreeting">Sat Sri Akaal</h2>
         </div>
 
-        <div class="home-card">
-          <div class="home-top">
+        <div class="journey-card">
+          <div class="journey-top">
+            <img class="journey-mascot" id="journeyMascot" src="assets/mascot-point.webp" alt="">
+            <div class="journey-body">
+              <span class="kicker">Rank</span>
+              <h3 class="rank-name" id="rankName">Lucha</h3>
+              <span class="rank-tag" id="rankTag"></span>
+              <div class="bar"><i class="kesri-fill" id="rankBar"></i></div>
+              <span class="bar-meta" id="rankMeta"></span>
+            </div>
+          </div>
+
+          <div class="path">
+            <div class="path-ends"><span>Lucha</span><span>Soorma</span></div>
+            <div class="path-track"><i id="pathFill"></i><b id="pathDot"></b></div>
+          </div>
+
+          <div class="journey-stats">
+            <div><strong id="luchaPct">0%</strong><span>Lucha meter</span></div>
+            <div><strong id="streakVal">0</strong><span>day streak</span></div>
+            <div><strong id="weightToGo">–</strong><span id="weightToGoLabel">to target</span></div>
+          </div>
+
+          <div class="weight-goal" id="weightGoalWrap">
+            <div class="weight-goal-head"><span>Body goal</span><span id="weightMeta"></span></div>
+            <div class="bar"><i class="ink-fill" id="weightBar"></i></div>
+          </div>
+        </div>
+
+        <button class="scan-hero" id="scanHero">
+          <span class="scan-hero-icon"><i data-lucide="camera"></i></span>
+          <span class="scan-hero-text"><strong>Scan your meal</strong><small>Take a photo or pick one</small></span>
+          <i data-lucide="chevron-right"></i>
+        </button>
+
+        <form class="quick-ask" id="quickAsk">
+          <img src="assets/mascot-arms.webp" alt="">
+          <input id="quickAskInput" type="text" placeholder="Ask Soorma about food or training" autocomplete="off">
+          <button type="submit" aria-label="Ask"><i data-lucide="arrow-up"></i></button>
+        </form>
+
+        <div class="card today-train" id="todayTrain"></div>
+
+        <div class="card fuel-card">
+          <div class="section-label-row">
+            <span class="section-label">Today's fuel</span>
+            <button class="link-btn" id="openDailyBtn">Log</button>
+          </div>
+          <div class="fuel-top">
             <div class="home-ring">
               <svg viewBox="0 0 120 120">
                 <circle cx="60" cy="60" r="52" class="ring-bg"/>
                 <circle cx="60" cy="60" r="52" class="ring-fill" id="homeRing"/>
               </svg>
-              <div class="calorie-center">
-                <span class="home-remain" id="homeRemain">0</span>
-                <span class="cal-label" id="homeRemainLabel">kcal left</span>
+              <div class="ring-center">
+                <span class="ring-num" id="homeRemain">0</span>
+                <span class="ring-label" id="homeRemainLabel">kcal left</span>
               </div>
             </div>
-            <div class="home-stats">
+            <div class="fuel-stats">
               <div><span>Eaten</span><strong id="homeEaten">0</strong></div>
               <div><span>Goal</span><strong id="homeGoal">2,000</strong></div>
               <div><span>Meals</span><strong id="homeMealCount">0</strong></div>
             </div>
           </div>
-          <div class="home-macros">
+          <div class="macro-rows">
             <div class="hm"><span class="hm-l">Protein</span><div class="hm-track"><i class="protein-fill" id="hmPBar"></i></div><span class="hm-v" id="hmPVal">0 / 0g</span></div>
             <div class="hm"><span class="hm-l">Carbs</span><div class="hm-track"><i class="carbs-fill" id="hmCBar"></i></div><span class="hm-v" id="hmCVal">0 / 0g</span></div>
             <div class="hm"><span class="hm-l">Fat</span><div class="hm-track"><i class="fat-fill" id="hmFBar"></i></div><span class="hm-v" id="hmFVal">0 / 0g</span></div>
           </div>
-          <button class="goal-tag" id="goalTag"></button>
         </div>
 
-        <div class="upload-actions">
-          <button class="pill-btn pill-primary" id="cameraBtn">
-            <i data-lucide="camera"></i><span>Take photo</span>
-          </button>
-          <button class="pill-btn pill-ghost" id="galleryBtn">
-            <i data-lucide="image"></i><span>Upload</span>
-          </button>
-        </div>
-
-        <div class="home-meals" id="homeMealsSection" style="display:none">
+        <div class="home-meals" id="homeMealsSection" hidden>
           <div class="section-label-row">
-            <span class="section-label">Today</span>
+            <span class="section-label">Eaten today</span>
             <button class="link-btn" id="homeViewAll">View all</button>
           </div>
-          <div class="daily-meals-list" id="homeMealsList"></div>
+          <div class="meal-list" id="homeMealsList"></div>
         </div>
 
-        <button class="nudge" id="profileNudge" style="display:none">
-          <span>Add your age and weight for results tailored to you</span>
-          <i data-lucide="chevron-right"></i>
-        </button>
-
-        <!-- Desktop / Drag & Drop Zone -->
-        <div class="dropzone" id="dropzone">
-          <i data-lucide="upload-cloud"></i>
-          <span>or drop a photo here</span>
-        </div>
-
-        <!-- Hidden file inputs -->
-        <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
-        <input type="file" id="galleryInput" accept="image/*" hidden>
-
-        <!-- Recent Scans Row -->
-        <div class="recent-section" id="recentSection" style="display:none">
+        <div class="recent-section" id="recentSection" hidden>
           <div class="section-label-row">
-            <span class="section-label">Recent</span>
-            <button class="link-btn" id="seeAllRecentBtn">View all</button>
+            <span class="section-label">Recent scans</span>
+            <button class="link-btn" id="seeAllRecentBtn">History</button>
           </div>
           <div class="recent-grid" id="recentGrid"></div>
         </div>
+
+        <p class="chardi">Chardi Kala</p>
       </section>
 
-      <!-- ============================================== -->
-      <!-- SECTION 2: PREVIEW & ANALYZING (SCANNER)       -->
-      <!-- ============================================== -->
-      <section class="preview-section" id="previewSection" style="display:none">
+      <!-- ═════════ TRAIN ═════════ -->
+      <section class="view" id="viewTrain" hidden>
+        <div id="trainRoot"></div>
+      </section>
+
+      <!-- ═════════ SOORMA AI ═════════ -->
+      <section class="view view-coach" id="viewCoach" hidden>
+        <div class="coach-head">
+          <img src="assets/mascot-arms.webp" alt="">
+          <div>
+            <strong>Soorma AI</strong>
+            <span>Food, training, discipline. Ask anything.</span>
+          </div>
+          <button class="icon-btn" id="coachClear" aria-label="New chat"><i data-lucide="rotate-ccw"></i></button>
+        </div>
+        <div class="chat-thread coach-thread" id="coachThread"></div>
+        <div class="coach-dock">
+          <div class="chips" id="coachChips">
+            <button class="chip" data-q="What should I eat for the rest of today?">What should I eat today?</button>
+            <button class="chip" data-q="Give me high protein Punjabi meal ideas.">High protein desi meals</button>
+            <button class="chip" data-q="I skipped my workout today. What now?">I skipped my workout</button>
+            <button class="chip" data-q="How do I fix my sleep?">Fix my sleep</button>
+          </div>
+          <form class="ask-form" id="coachForm">
+            <input type="text" id="coachInput" placeholder="Ask Soorma…" autocomplete="off">
+            <button type="submit" class="ask-btn" id="coachSend" aria-label="Send"><i data-lucide="arrow-up"></i></button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ═════════ ME ═════════ -->
+      <section class="view" id="viewMe" hidden>
+        <div class="hello">
+          <span class="kicker">Profile</span>
+          <h2>Your details</h2>
+          <span class="muted-sm">Saved on this device. Soorma uses it for every answer.</span>
+        </div>
+
+        <div class="form-card">
+          <div class="field"><label for="pfName">Name</label><input id="pfName" type="text" maxlength="30" placeholder="What should Soorma call you?"></div>
+          <div class="field"><label for="pfUnits">Units</label>
+            <select id="pfUnits"><option value="imperial">Imperial (lb, in)</option><option value="metric">Metric (kg, cm)</option></select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="pfAge">Age</label><input id="pfAge" type="number" inputmode="numeric" placeholder="30"></div>
+            <div class="field"><label for="pfSex">Sex</label>
+              <select id="pfSex"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="pfWeight">Weight (<span class="u-w">lb</span>)</label><input id="pfWeight" type="number" inputmode="decimal" placeholder="180"></div>
+            <div class="field"><label for="pfHeight">Height (<span class="u-h">in</span>)</label><input id="pfHeight" type="number" inputmode="decimal" placeholder="70"></div>
+          </div>
+          <div class="field"><label for="pfTarget">Target weight (<span class="u-w">lb</span>)</label><input id="pfTarget" type="number" inputmode="decimal" placeholder="170"></div>
+          <div class="field"><label for="pfGoal">Soorma goal</label>
+            <select id="pfGoal">
+              <option value="shredded">Shredded: lose fat</option>
+              <option value="muscle">Strong and big: build muscle</option>
+              <option value="warrior">Warrior athlete: strength and stamina</option>
+              <option value="lean">Lean and disciplined: maintain</option>
+            </select>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="pfWhere">Trains at</label>
+              <select id="pfWhere"><option value="gym">Gym</option><option value="home">Home</option><option value="both">Both</option></select>
+            </div>
+            <div class="field"><label for="pfDays">Days / week</label>
+              <select id="pfDays"><option>2</option><option>3</option><option>4</option><option>5</option><option>6</option></select>
+            </div>
+          </div>
+          <div class="field-row">
+            <div class="field"><label for="pfExp">Experience</label>
+              <select id="pfExp"><option value="beginner">Beginner</option><option value="intermediate">Intermediate</option><option value="advanced">Advanced</option></select>
+            </div>
+            <div class="field"><label for="pfMin">Session</label>
+              <select id="pfMin"><option value="30">30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="75">75 min</option></select>
+            </div>
+          </div>
+          <div class="field"><label for="pfNotes">Diet and injury notes</label><input id="pfNotes" type="text" maxlength="300" placeholder="Vegetarian, bad knee, no dairy…"></div>
+        </div>
+
+        <div class="target-card" id="pfTargetCard"></div>
+
+        <div class="me-actions">
+          <button class="row-btn" id="meDaily"><i data-lucide="utensils"></i><span>Today's log</span><i data-lucide="chevron-right"></i></button>
+          <button class="row-btn" id="meHistory"><i data-lucide="clock"></i><span>Scan history</span><i data-lucide="chevron-right"></i></button>
+          <button class="row-btn" id="meInstall"><i data-lucide="smartphone"></i><span>Add to home screen</span><i data-lucide="chevron-right"></i></button>
+          <button class="row-btn" id="meRedo"><i data-lucide="flag"></i><span>Redo onboarding</span><i data-lucide="chevron-right"></i></button>
+          <button class="row-btn danger" id="meReset"><i data-lucide="trash-2"></i><span>Reset all data</span></button>
+        </div>
+        <p class="chardi" id="meStart"></p>
+      </section>
+
+      <!-- ═════════ SCAN: PREVIEW ═════════ -->
+      <section class="view" id="viewPreview" hidden>
         <div class="preview-card">
           <div class="preview-image-wrap">
             <img id="previewImage" alt="Food preview">
-            <div class="analyzing-overlay" id="analyzingOverlay">
+            <div class="analyzing-overlay">
               <div class="scan-laser"></div>
               <div class="scan-reticle">
-                <span class="reticle-corner tl"></span>
-                <span class="reticle-corner tr"></span>
-                <span class="reticle-corner bl"></span>
-                <span class="reticle-corner br"></span>
+                <span class="reticle-corner tl"></span><span class="reticle-corner tr"></span>
+                <span class="reticle-corner bl"></span><span class="reticle-corner br"></span>
               </div>
             </div>
           </div>
-          <div class="preview-status" id="previewStatus">
+          <div class="preview-status">
             <div class="status-spinner"></div>
             <div class="status-texts">
-              <strong>Analyzing your meal</strong>
+              <strong>Soorma is inspecting your plate</strong>
               <span id="analyzingStepText">Reading your photo</span>
             </div>
           </div>
         </div>
-        <button class="cancel-btn" id="cancelBtn">
-          <i data-lucide="x"></i>
-          <span>Cancel</span>
-        </button>
+        <button class="pill-btn pill-ghost center" id="cancelBtn"><i data-lucide="x"></i><span>Cancel</span></button>
       </section>
 
-      <!-- ============================================== -->
-      <!-- SECTION 3: RESULTS (NUTRITION DASHBOARD)       -->
-      <!-- ============================================== -->
-      <section class="results-section" id="resultsSection" style="display:none">
-        
-        <!-- Result Food Image with Badges -->
-        <div class="result-image-card">
-          <img id="resultImage" alt="Analyzed food">
+      <!-- ═════════ SCAN: RESULTS ═════════ -->
+      <section class="view" id="viewResults" hidden>
+        <button class="back-btn" id="resultsBack"><i data-lucide="chevron-left"></i><span>Home</span></button>
+
+        <div class="result-image-card"><img id="resultImage" alt="Your meal"></div>
+
+        <div class="junk-banner" id="junkBanner" hidden>
+          <img src="assets/mascot-point.webp" alt="">
+          <div><strong>Lucha alert</strong><p id="junkRoast"></p></div>
         </div>
-<!-- Dietary Tags Strip -->
+
         <div class="dietary-tags-row" id="dietaryTagsRow"></div>
 
-        <!-- Summary & Portion Intro -->
-        <div class="summary-card" id="summaryCard">
-          <h3 class="summary-heading" id="mealName">Your meal</h3>
-          <p class="summary-text" id="summaryText"></p>
+        <div class="card">
+          <h3 class="meal-name" id="mealName">Your meal</h3>
+          <p class="muted" id="summaryText"></p>
         </div>
 
-        <!-- Portion Adjustment Multiplier -->
-        <div class="portion-card">
-          <div class="portion-header">
-            <span class="portion-title">Portion</span>
-            <span class="portion-active-val" id="portionLabel">1x</span>
+        <div class="card">
+          <div class="section-label-row">
+            <span class="section-label">Portion</span>
+            <span class="portion-val" id="portionLabel">1x</span>
           </div>
           <div class="portion-chips">
             <button class="portion-chip" data-scale="0.5">0.5x</button>
@@ -204,396 +294,213 @@
           </div>
         </div>
 
-        <!-- Totals & Macro Card -->
-        <div class="totals-card">
-          <div class="totals-card-header">
+        <div class="card">
+          <div class="section-label-row">
             <span class="section-label">Totals</span>
-            <span class="daily-pct" id="calDailyPct"></span>
+            <span class="muted-sm" id="calDailyPct"></span>
           </div>
-
-          <!-- Circular Calorie Display -->
           <div class="calorie-display">
             <div class="calorie-ring">
               <svg viewBox="0 0 120 120">
                 <circle cx="60" cy="60" r="52" class="ring-bg"/>
                 <circle cx="60" cy="60" r="52" class="ring-fill" id="ringFill"/>
               </svg>
-              <div class="calorie-center">
+              <div class="ring-center">
                 <span class="cal-number" id="calNumber">0</span>
-                <span class="cal-label">calories</span>
+                <span class="ring-label">calories</span>
               </div>
             </div>
           </div>
-
-          <!-- Macro Percentage Distribution Bar -->
-          <div class="macro-bar-wrapper">
-            <div class="macro-bar-track">
-              <div class="bar-segment bar-protein" id="barProtein" style="width: 33%"></div>
-              <div class="bar-segment bar-carbs" id="barCarbs" style="width: 33%"></div>
-              <div class="bar-segment bar-fat" id="barFat" style="width: 34%"></div>
-            </div>
-            <div class="macro-bar-legend">
-              <span class="legend-item protein"><i class="dot"></i> Protein <strong id="pctProtein">33%</strong></span>
-              <span class="legend-item carbs"><i class="dot"></i> Carbs <strong id="pctCarbs">33%</strong></span>
-              <span class="legend-item fat"><i class="dot"></i> Fat <strong id="pctFat">34%</strong></span>
-            </div>
+          <div class="macro-bar-track">
+            <div class="bar-segment protein-fill" id="barProtein"></div>
+            <div class="bar-segment carbs-fill" id="barCarbs"></div>
+            <div class="bar-segment fat-fill" id="barFat"></div>
           </div>
-
-          <!-- Core Macro Pills Grid -->
+          <div class="macro-bar-legend">
+            <span class="legend-item"><i class="dot protein-fill"></i> Protein <strong id="pctProtein">0%</strong></span>
+            <span class="legend-item"><i class="dot carbs-fill"></i> Carbs <strong id="pctCarbs">0%</strong></span>
+            <span class="legend-item"><i class="dot fat-fill"></i> Fat <strong id="pctFat">0%</strong></span>
+          </div>
           <div class="macros-grid">
-            <div class="macro-pill protein">
-              <span class="macro-label">Protein</span>
-              <span class="macro-value" id="totalProtein">0g</span>
-              <span class="macro-cals" id="proteinCals">0 kcal</span>
-            </div>
-            <div class="macro-pill carbs">
-              <span class="macro-label">Carbs</span>
-              <span class="macro-value" id="totalCarbs">0g</span>
-              <span class="macro-cals" id="carbsCals">0 kcal</span>
-            </div>
-            <div class="macro-pill fat">
-              <span class="macro-label">Fat</span>
-              <span class="macro-value" id="totalFat">0g</span>
-              <span class="macro-cals" id="fatCals">0 kcal</span>
-            </div>
+            <div class="macro-pill protein"><span class="macro-label">Protein</span><span class="macro-value" id="totalProtein">0g</span><span class="macro-cals" id="proteinCals">0 kcal</span></div>
+            <div class="macro-pill carbs"><span class="macro-label">Carbs</span><span class="macro-value" id="totalCarbs">0g</span><span class="macro-cals" id="carbsCals">0 kcal</span></div>
+            <div class="macro-pill fat"><span class="macro-label">Fat</span><span class="macro-value" id="totalFat">0g</span><span class="macro-cals" id="fatCals">0 kcal</span></div>
           </div>
-
-          <!-- Secondary Micronutrients -->
           <div class="secondary-grid">
-            <div class="micro-stat">
-              <span class="micro-label">Dietary Fiber</span>
-              <strong class="micro-val" id="totalFiber">0g</strong>
-            </div>
+            <div class="micro-stat"><span class="micro-label">Fiber</span><strong class="micro-val" id="totalFiber">0g</strong></div>
             <div class="micro-divider"></div>
-            <div class="micro-stat">
-              <span class="micro-label">Total Sugars</span>
-              <strong class="micro-val" id="totalSugar">0g</strong>
-            </div>
+            <div class="micro-stat"><span class="micro-label">Sugar</span><strong class="micro-val" id="totalSugar">0g</strong></div>
             <div class="micro-divider"></div>
-            <div class="micro-stat">
-              <span class="micro-label">Net Carbs</span>
-              <strong class="micro-val" id="totalNetCarbs">0g</strong>
-            </div>
+            <div class="micro-stat"><span class="micro-label">Net carbs</span><strong class="micro-val" id="totalNetCarbs">0g</strong></div>
           </div>
         </div>
 
-        <!-- Goal insights -->
-        <div class="insights-card" id="insightsCard">
+        <div class="card">
           <div class="section-label-row">
             <span class="section-label">For your goal</span>
-            <span class="items-count-badge" id="insightGoalBadge"></span>
+            <span class="badge" id="insightGoalBadge"></span>
           </div>
           <div class="insight-stats">
             <div><strong id="insDayPct">0%</strong><span>of daily calories</span></div>
             <div><strong id="insProtPct">0%</strong><span>of protein target</span></div>
-            <div><strong id="insLeft">0</strong><span id="insLeftLabel">kcal left today</span></div>
+            <div><strong id="insLeft">0</strong><span id="insLeftLabel">kcal left if logged</span></div>
           </div>
           <ul class="insight-list" id="insightList"></ul>
         </div>
 
-        <!-- Improvements -->
-        <div class="improve-card" id="improveCard" style="display:none">
-          <div class="section-label-row">
-            <span class="section-label">Make it better</span>
-          </div>
+        <div class="card" id="improveCard" hidden>
+          <div class="section-label-row"><span class="section-label">Make it better</span></div>
           <div class="improve-list" id="improveList"></div>
         </div>
 
-        <!-- Detected Items List -->
-        <div class="items-card" id="itemsCard">
+        <div class="card">
           <div class="section-label-row">
             <span class="section-label">Ingredients</span>
-            <span class="items-count-badge" id="itemsCountBadge">0 items</span>
+            <span class="badge" id="itemsCountBadge">0 items</span>
           </div>
           <div class="items-list" id="itemsList"></div>
         </div>
 
-        <!-- Health & Nutritionist Tip Card -->
         <div class="tip-card" id="tipCard">
-          <div class="tip-icon">
-            <i data-lucide="lightbulb"></i>
-          </div>
-          <div class="tip-content">
-            <strong>Tip</strong>
-            <p class="tip-text" id="tipText"></p>
-          </div>
+          <img src="assets/mascot-arms.webp" alt="">
+          <div><strong>Soorma says</strong><p id="tipText"></p></div>
         </div>
 
-        <!-- Nutritionist chat -->
-        <div class="chat-card">
+        <div class="card">
           <div class="chat-head">
-            <strong>Talk to your nutritionist</strong>
-            <span>Wrong dish, or something added or missing? Tell me and I'll recalculate.</span>
+            <strong>Ask Soorma about this meal</strong>
+            <span>Wrong dish, or something added or missing? Tell him and he'll recalculate.</span>
           </div>
           <div class="chat-thread" id="chatThread"></div>
-          <div class="ask-prompts">
-            <button class="ask-prompt-chip" data-q="Is this a good meal for my goal?">Good for my goal?</button>
-            <button class="ask-prompt-chip" data-q="How can I add more protein to this?">More protein?</button>
-            <button class="ask-prompt-chip" data-q="How will this affect my blood sugar?">Blood sugar?</button>
+          <div class="chips">
+            <button class="chip ask-prompt-chip" data-q="Is this a good meal for my goal?">Good for my goal?</button>
+            <button class="chip ask-prompt-chip" data-q="How can I add more protein to this?">More protein?</button>
+            <button class="chip ask-prompt-chip" data-q="Should I eat this before or after training?">Pre or post workout?</button>
           </div>
           <form class="ask-form" id="askForm">
             <input type="text" id="askInput" placeholder="e.g. that's brown rice, no sauce" autocomplete="off">
-            <button type="submit" class="ask-btn" id="askSubmitBtn" aria-label="Send">
-              <i data-lucide="arrow-up"></i>
-            </button>
+            <button type="submit" class="ask-btn" id="askSubmitBtn" aria-label="Send"><i data-lucide="arrow-up"></i></button>
           </form>
         </div>
 
-        <!-- Result Action Buttons -->
         <div class="result-actions">
-          <button class="pill-btn pill-primary" id="logMealBtn">
-            <i data-lucide="plus"></i><span>Log meal</span>
-          </button>
-          <button class="pill-btn pill-ghost" id="shareMealBtn">
-            <i data-lucide="share-2"></i><span>Share</span>
-          </button>
-          <button class="pill-btn pill-ghost" id="scanAgainBtn">
-            <i data-lucide="camera"></i><span>New scan</span>
-          </button>
+          <button class="pill-btn pill-kesri" id="logMealBtn"><i data-lucide="plus"></i><span>Log meal</span></button>
+          <button class="pill-btn pill-ghost" id="shareMealBtn"><i data-lucide="share-2"></i><span>Share</span></button>
+          <button class="pill-btn pill-ghost" id="scanAgainBtn"><i data-lucide="camera"></i><span>New scan</span></button>
         </div>
       </section>
 
-      <!-- ============================================== -->
-      <!-- SECTION 4: ERROR STATE                         -->
-      <!-- ============================================== -->
-      <section class="error-section" id="errorSection" style="display:none">
-        <div class="error-card">
-          <div class="error-icon">
-            <i data-lucide="alert-circle"></i>
+      <!-- ═════════ SCAN: ERROR ═════════ -->
+      <section class="view" id="viewError" hidden>
+        <div class="card error-card">
+          <img src="assets/mascot-point.webp" alt="">
+          <h3 id="errorTitle">Couldn't analyze that</h3>
+          <p class="muted" id="errorMessage">Something went wrong. Try again.</p>
+          <div class="row-center">
+            <button class="pill-btn pill-primary" id="retryBtn"><i data-lucide="rotate-ccw"></i><span>Try again</span></button>
+            <button class="pill-btn pill-ghost" id="errorHome"><span>Home</span></button>
           </div>
-          <h3 id="errorTitle">Unable to Analyze</h3>
-          <p id="errorMessage">Something went wrong. Try again.</p>
-          <button class="pill-btn pill-primary" id="retryBtn">
-            <i data-lucide="rotate-ccw"></i>
-            <span>Try again</span>
-          </button>
         </div>
       </section>
-
-      <!-- ============================================== -->
-      <!-- DRAWER 1: DAILY MEAL TRACKER                   -->
-      <!-- ============================================== -->
-      <div class="drawer" id="dailyDrawer">
-        <div class="drawer-header">
-          <div>
-            <h2>Today</h2>
-            <span class="drawer-subtitle" id="dailyDateLabel">Today</span>
-          </div>
-          <button class="icon-btn" id="closeDailyBtn" aria-label="Close">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-
-        <div class="drawer-body">
-          <!-- Daily Summary Card -->
-          <div class="daily-summary-card">
-            <div class="daily-stat-row">
-              <div>
-                <span class="daily-stat-label">Calories</span>
-                <strong class="daily-stat-big" id="dailyTotalCals">0</strong>
-                <span class="daily-stat-target" id="dailyGoalLabel">/ 2,000 kcal</span>
-              </div>
-              <div class="daily-cal-pct-circle" id="dailyCalsCircle">0%</div>
-            </div>
-
-            <!-- Daily Macro Progress Bars -->
-            <div class="daily-bars-group">
-              <div class="daily-bar-item">
-                <div class="bar-labels">
-                  <span>Protein</span>
-                  <span id="dailyProteinLabel">0g / 130g</span>
-                </div>
-                <div class="daily-bar-track">
-                  <div class="daily-bar-fill protein-fill" id="dailyProteinBar" style="width: 0%"></div>
-                </div>
-              </div>
-
-              <div class="daily-bar-item">
-                <div class="bar-labels">
-                  <span>Carbs</span>
-                  <span id="dailyCarbsLabel">0g / 220g</span>
-                </div>
-                <div class="daily-bar-track">
-                  <div class="daily-bar-fill carbs-fill" id="dailyCarbsBar" style="width: 0%"></div>
-                </div>
-              </div>
-
-              <div class="daily-bar-item">
-                <div class="bar-labels">
-                  <span>Fat</span>
-                  <span id="dailyFatLabel">0g / 65g</span>
-                </div>
-                <div class="daily-bar-track">
-                  <div class="daily-bar-fill fat-fill" id="dailyFatBar" style="width: 0%"></div>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <!-- Logged Meals List -->
-          <div class="daily-meals-wrap">
-            <h3 class="section-label">Meals</h3>
-            <div class="daily-meals-list" id="dailyMealsList">
-              <div class="empty-state">
-                <i data-lucide="utensils"></i>
-                <p>Nothing logged yet. Scan a meal and tap Log meal.</p>
-              </div>
-            </div>
-          </div>
-
-          <button class="danger-btn" id="clearDailyBtn" style="display:none">
-            <i data-lucide="trash-2"></i> Clear today
-          </button>
-        </div>
-      </div>
-
-      <!-- ============================================== -->
-      <!-- DRAWER 2: SCAN HISTORY                         -->
-      <!-- ============================================== -->
-      <div class="drawer" id="historyPanel">
-        <div class="drawer-header">
-          <div>
-            <h2>Scan History</h2>
-            <span class="drawer-subtitle">Past scans</span>
-          </div>
-          <button class="icon-btn" id="closeHistoryBtn" aria-label="Close">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-
-        <div class="drawer-body">
-          <div class="history-list" id="historyList">
-            <div class="empty-state">
-              <i data-lucide="search"></i>
-              <p>No scans yet.</p>
-            </div>
-          </div>
-          <button class="danger-btn" id="clearHistoryBtn" style="display:none">
-            <i data-lucide="trash-2"></i> Clear history
-          </button>
-        </div>
-      </div>
-
-      <!-- DRAWER 3: PROFILE -->
-      <div class="drawer" id="profilePanel">
-        <div class="drawer-header">
-          <div>
-            <h2>Your profile</h2>
-            <span class="drawer-subtitle">Saved on this device. Used for every analysis.</span>
-          </div>
-          <button class="icon-btn" id="closeProfileBtn" aria-label="Close">
-            <i data-lucide="x"></i>
-          </button>
-        </div>
-        <div class="drawer-body">
-          <div class="form-card">
-            <div class="field">
-              <label for="pfName">Name</label>
-              <input id="pfName" type="text" maxlength="30" placeholder="What should we call you?">
-            </div>
-            <div class="field">
-              <label for="pfUnits">Units</label>
-              <select id="pfUnits"><option value="imperial">Imperial (lb, in)</option><option value="metric">Metric (kg, cm)</option></select>
-            </div>
-            <div class="field-row">
-              <div class="field"><label for="pfAge">Age</label><input id="pfAge" type="number" inputmode="numeric" min="10" max="110" placeholder="30"></div>
-              <div class="field"><label for="pfSex">Sex</label>
-                <select id="pfSex"><option value="">Select</option><option value="male">Male</option><option value="female">Female</option><option value="other">Other</option></select>
-              </div>
-            </div>
-            <div class="field-row">
-              <div class="field"><label for="pfWeight">Weight (<span id="pfWeightUnit">lb</span>)</label><input id="pfWeight" type="number" inputmode="decimal" placeholder="180"></div>
-              <div class="field"><label for="pfHeight">Height (<span id="pfHeightUnit">in</span>)</label><input id="pfHeight" type="number" inputmode="decimal" placeholder="70"></div>
-            </div>
-            <div class="field">
-              <label for="pfActivity">Activity</label>
-              <select id="pfActivity">
-                <option value="">Select</option>
-                <option value="sedentary">Mostly sitting</option>
-                <option value="light">Light (1-3 workouts/week)</option>
-                <option value="moderate">Moderate (3-5 workouts/week)</option>
-                <option value="active">Very active (6+ workouts/week)</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="pfGoal">Goal</label>
-              <select id="pfGoal">
-                <option value="">Select</option>
-                <option value="lose">Lose fat</option>
-                <option value="maintain">Maintain</option>
-                <option value="gain">Build muscle / gain</option>
-              </select>
-            </div>
-            <div class="field">
-              <label for="pfNotes">Diet notes</label>
-              <input id="pfNotes" type="text" maxlength="300" placeholder="Allergies, vegetarian, etc.">
-            </div>
-          </div>
-          <div class="target-card" id="pfTarget"></div>
-          <button class="pill-btn pill-ghost" id="installGuideBtn"><i data-lucide="smartphone"></i><span>Install on iPhone</span></button>
-        </div>
-      </div>
-
-      <!-- MODAL: IPHONE PWA INSTALL GUIDE -->
-      <div class="modal-backdrop" id="installModal">
-        <div class="modal-card">
-          <div class="modal-header">
-            <div class="modal-icon">
-              <i data-lucide="apple"></i>
-            </div>
-            <h3>Install NutriSnap on iPhone</h3>
-            <button class="icon-btn sm" id="closeInstallModalBtn">
-              <i data-lucide="x"></i>
-            </button>
-          </div>
-
-          <div class="modal-body">
-            <p class="modal-lead">Run it full screen, like a native app:</p>
-            
-            <div class="install-steps">
-              <div class="install-step">
-                <div class="step-num">1</div>
-                <div class="step-text">
-                  <strong>Open in Safari</strong>
-                  <span>Make sure you are viewing this page inside Apple Safari.</span>
-                </div>
-              </div>
-
-              <div class="install-step">
-                <div class="step-num">2</div>
-                <div class="step-text">
-                  <strong>Tap Share Button</strong>
-                  <span>Tap the square share icon with an arrow pointing up at the bottom of Safari.</span>
-                </div>
-              </div>
-
-              <div class="install-step">
-                <div class="step-num">3</div>
-                <div class="step-text">
-                  <strong>Add to Home Screen</strong>
-                  <span>Scroll down and select <strong>"Add to Home Screen"</strong>, then tap <strong>Add</strong>.</span>
-                </div>
-              </div>
-            </div>
-
-            <div class="install-tip">
-              <i data-lucide="check-circle-2"></i>
-              <span>NutriSnap will show up on your home screen.</span>
-            </div>
-          </div>
-
-          <button class="pill-btn pill-primary" id="gotItInstallBtn">Got it</button>
-        </div>
-      </div>
 
     </main>
+
+    <nav class="tabbar" id="tabbar">
+      <button class="tab active" data-tab="Home"><i data-lucide="home"></i><span>Home</span></button>
+      <button class="tab" data-tab="Train"><i data-lucide="dumbbell"></i><span>Train</span></button>
+      <button class="tab-scan" id="tabScan" aria-label="Scan a meal"><i data-lucide="camera"></i></button>
+      <button class="tab" data-tab="Coach"><i data-lucide="message-circle"></i><span>Soorma</span></button>
+      <button class="tab" data-tab="Me"><i data-lucide="user"></i><span>Me</span></button>
+    </nav>
+
+    <!-- Drawers -->
+    <div class="drawer" id="dailyDrawer">
+      <div class="drawer-header">
+        <div><h2>Today</h2><span class="muted-sm" id="dailyDateLabel"></span></div>
+        <button class="icon-btn" id="closeDailyBtn" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-body">
+        <div class="card">
+          <div class="daily-stat-row">
+            <div>
+              <span class="kicker">Calories</span>
+              <div><strong class="daily-stat-big" id="dailyTotalCals">0</strong> <span class="muted-sm" id="dailyGoalLabel">/ 2,000 kcal</span></div>
+            </div>
+            <div class="daily-pct" id="dailyCalsCircle">0%</div>
+          </div>
+          <div class="macro-rows">
+            <div class="hm"><span class="hm-l">Protein</span><div class="hm-track"><i class="protein-fill" id="dailyProteinBar"></i></div><span class="hm-v" id="dailyProteinLabel"></span></div>
+            <div class="hm"><span class="hm-l">Carbs</span><div class="hm-track"><i class="carbs-fill" id="dailyCarbsBar"></i></div><span class="hm-v" id="dailyCarbsLabel"></span></div>
+            <div class="hm"><span class="hm-l">Fat</span><div class="hm-track"><i class="fat-fill" id="dailyFatBar"></i></div><span class="hm-v" id="dailyFatLabel"></span></div>
+          </div>
+        </div>
+        <span class="section-label">Meals</span>
+        <div class="meal-list" id="dailyMealsList"></div>
+        <button class="pill-btn pill-danger" id="clearDailyBtn" hidden><i data-lucide="trash-2"></i><span>Clear today</span></button>
+      </div>
+    </div>
+
+    <div class="drawer" id="historyPanel">
+      <div class="drawer-header">
+        <div><h2>Scan history</h2><span class="muted-sm">Tap a scan to open it</span></div>
+        <button class="icon-btn" id="closeHistoryBtn" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="drawer-body">
+        <div class="meal-list" id="historyList"></div>
+        <button class="pill-btn pill-danger" id="clearHistoryBtn" hidden><i data-lucide="trash-2"></i><span>Clear history</span></button>
+      </div>
+    </div>
+
+    <input type="file" id="photoInput" accept="image/*" hidden>
   </div>
 
-  <!-- Toast Notification -->
-  <div class="toast-pill" id="toastPill">
-    <i data-lucide="check"></i>
-    <span id="toastMsg"></span>
+  <!-- Onboarding -->
+  <div class="onboard" id="onboard" hidden>
+    <div class="ob-top">
+      <button class="ob-back" id="obBack" aria-label="Back"><i data-lucide="chevron-left"></i></button>
+      <div class="ob-progress"><i id="obProg"></i></div>
+    </div>
+    <div class="ob-body" id="obBody"></div>
   </div>
+
+  <!-- Shameful video popup -->
+  <div class="video-pop" id="videoPop" hidden>
+    <div class="video-card">
+      <div class="video-wrap">
+        <video id="shameVideo" src="assets/shameful.mp4" poster="assets/shameful-poster.jpg" playsinline loop preload="auto"></video>
+        <button class="sound-btn" id="soundBtn" hidden><i data-lucide="volume-2"></i><span>Tap for sound</span></button>
+      </div>
+      <strong class="video-title" id="videoTitle">SHAMEFUL.</strong>
+      <p class="video-roast" id="videoRoast"></p>
+      <button class="pill-btn pill-primary" id="videoClose">I'll do better</button>
+    </div>
+  </div>
+
+  <!-- AKAAL celebration -->
+  <div class="akaal" id="akaal">
+    <img id="akaalImg" src="assets/mascot-roar.webp" alt="">
+    <strong>AKAAAL!!</strong>
+    <span id="akaalSub"></span>
+  </div>
+
+  <!-- Install guide -->
+  <div class="modal-backdrop" id="installModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <img src="icons/icon-192.png" alt="">
+        <h3>Keep Sucha on your home screen</h3>
+        <button class="icon-btn sm" id="closeInstallModalBtn" aria-label="Close"><i data-lucide="x"></i></button>
+      </div>
+      <div class="install-steps">
+        <div class="install-step"><div class="step-num">1</div><div class="step-text"><strong>Open in Safari</strong><span>On iPhone, it has to be Safari.</span></div></div>
+        <div class="install-step"><div class="step-num">2</div><div class="step-text"><strong>Tap Share</strong><span>The square with the arrow pointing up.</span></div></div>
+        <div class="install-step"><div class="step-num">3</div><div class="step-text"><strong>Add to Home Screen</strong><span>Scroll down, tap it, then tap Add.</span></div></div>
+      </div>
+      <button class="pill-btn pill-primary" id="gotItInstallBtn">Got it</button>
+    </div>
+  </div>
+
+  <div class="toast-pill" id="toastPill"><i data-lucide="check"></i><span id="toastMsg"></span></div>
 
   <script src="app.js"></script>
 </body>
