@@ -48,7 +48,13 @@ export function profileText(p) {
   if (p.lucha_pct != null) bits.push(`Lucha level ${p.lucha_pct}%`);
   if (p.junk_habits && p.junk_habits.length) bits.push(`junk habits: ${p.junk_habits.join(", ")}`);
   if (p.notes) bits.push(`notes: ${String(p.notes).slice(0, 300)}`);
-  return bits.length ? bits.join(", ") : "No profile provided.";
+  let out = bits.length ? bits.join(", ") : "No profile provided.";
+  const mem = Array.isArray(p.memory) ? p.memory.slice(0, 60) : [];
+  if (mem.length) {
+    out += "\nSoorma's memory about this user (facts learned earlier; trust them unless the user says otherwise):\n" +
+      mem.map((m) => `- [${m.id}] ${String(m.text).slice(0, 200)}`).join("\n");
+  }
+  return out;
 }
 
 export function parseJson(text) {

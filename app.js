@@ -63,6 +63,9 @@ document.addEventListener('DOMContentLoaded', () => {
     coach: 'sucha_coach',
     workouts: 'sucha_workouts',
     checks: 'sucha_checks',
+    memory: 'sucha_memory',
+    proposal: 'sucha_plan_proposal',
+    imgcache: 'sucha_imgcache',
   };
 
   function pruneStorage(aggressive = false) {
@@ -141,8 +144,29 @@ document.addEventListener('DOMContentLoaded', () => {
       rank: rankFor(getProg().xp).name,
       lucha_pct: luchaPct(),
       junk_habits: quiz.junk || [],
+      memory: getMemory().map(m => ({ id: m.id, text: m.text })),
     };
   }
+
+  // ═══════════════ Soorma's memory ═══════════════
+  // Durable facts Soorma learns about the user (habits, usual foods, preferences). Sent with every AI call.
+  const getMemory = () => LS.get(K.memory, []) || [];
+  function addMemory(texts) {
+    const mem = getMemory();
+    const have = new Set(mem.map(m => m.text.toLowerCase()));
+    const added = [];
+    (texts || []).forEach((t, i) => {
+      t = String(t || '').trim().slice(0, 200);
+      if (!t || have.has(t.toLowerCase())) return;
+      mem.push({ id: `m${Date.now().toString(36)}${i}`, text: t, date: today() });
+      have.add(t.toLowerCase());
+      added.push(t);
+    });
+    while (mem.length > 50) mem.shift();
+    LS.set(K.memory, mem);
+    return added;
+  }
+  function removeMemory(ids) { const s = new Set((ids || []).map(String)); LS.set(K.memory, getMemory().filter(m => !s.has(m.id))); }
 
   // ═══════════════ XP, ranks, Lucha meter ═══════════════
   const RANKS = [
@@ -389,6 +413,68 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function getDailyMeals(d = today()) { return LS.get(K.daily(d), []) || []; }
 
+  // Food log helpers shared by scans and Soorma AI.
+  const nowTime = () => new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+  function recentMeals(days = 7) {
+    const out = [];
+    for (let i = 0; i < days; i++) { const d = daysAgo(i); getDailyMeals(d).forEach(m => out.push({ ...m, date: d })); }
+    return out;
+  }
+  function findMeal(id) {
+    for (let i = 0; i < 8; i++) {
+      const d = daysAgo(i), list = getDailyMeals(d);
+      const idx = list.findIndex(m => String(m.id) === String(id));
+      if (idx >= 0) return { date: d, list, idx, meal: list[idx] };
+    }
+    return null;
+  }
+  function itemTotals(items) {
+    const s = k => (items || []).reduce((a, i) => a + (Number(i[k]) || 0), 0);
+    return { calories: Math.round(s('calories')), protein: Math.round(s('protein_g')), carbs: Math.round(s('carbs_g')), fat: Math.round(s('fat_g') * 10) / 10 };
+  }
+  function saveMeal(entry, date = today()) {
+    const list = getDailyMeals(date);
+    list.unshift(entry);
+    return LS.set(K.daily(date), list);
+  }
+  function awardMealXP(entry) {
+    if (entry.junk) { addXP(-15); return ' · -15 XP'; }
+    const meals = getDailyMeals();
+    const n = meals.filter(x => !x.junk).length;
+    const got = n <= 5 ? addXP(10, `meal-${n}-${today()}`) : 0;
+    const prot = meals.reduce((a, x) => a + (x.protein || 0), 0);
+    if (prot >= getGoals().p && addXP(25, `protein-${today()}`)) setTimeout(() => akaal('Protein target smashed. +25 XP.', 'flex'), 900);
+    return got ? ' · +10 XP' : '';
+  }
+  function mealFromAnalysis(raw, m = 1) {
+    const items = (raw.items || []).map(i => ({
+      name: i.name, portion: i.portion || '',
+      calories: Math.round((i.calories || 0) * m), protein_g: Math.round((i.protein_g || 0) * m),
+      carbs_g: Math.round((i.carbs_g || 0) * m), fat_g: Math.round((i.fat_g || 0) * m * 10) / 10,
+    }));
+    const T = raw.totals || {};
+    return {
+      title: raw.meal_name || items.map(i => i.name).slice(0, 2).join(' & ') || 'Meal', items,
+      calories: Math.round((T.calories || 0) * m), protein: Math.round((T.protein_g || 0) * m),
+      carbs: Math.round((T.carbs_g || 0) * m), fat: Math.round((T.fat_g || 0) * m * 10) / 10, junk: !!raw.junk,
+    };
+  }
+  async function fetchMealImage(q) {
+    q = String(q || '').trim().toLowerCase().slice(0, 60);
+    if (!q) return null;
+    const cache = LS.get(K.imgcache, {});
+    if (cache[q]) return cache[q];
+    try {
+      const d = await (await fetch(`/api/image?q=${encodeURIComponent(q)}`)).json();
+      if (d.url) {
+        cache[q] = d.url;
+        const keys = Object.keys(cache); if (keys.length > 100) delete cache[keys[0]];
+        LS.set(K.imgcache, cache);
+      }
+      return d.url || null;
+    } catch { return null; }
+  }
+
   function renderFuel() {
     const g = getGoals();
     const meals = getDailyMeals();
@@ -413,9 +499,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
   function mealRow(m, withDelete = false) {
     return `<div class="meal-item">
-      <div class="meal-thumb">${m.thumbnail ? `<img src="${m.thumbnail}" alt="">` : ''}</div>
+      <div class="meal-thumb">${m.thumbnail ? `<img src="${escapeHtml(m.thumbnail)}" alt="" onerror="this.remove()">` : '<i data-lucide="utensils"></i>'}</div>
       <div class="meal-details"><strong>${escapeHtml(m.title)}</strong>
-        <span class="meal-meta">${escapeHtml(m.time)} · P ${m.protein}g · C ${m.carbs}g · F ${m.fat}g</span></div>
+        <span class="meal-meta">${escapeHtml(m.time)}${m.source === 'soorma' ? ' · via Soorma' : ''} · P ${m.protein}g · C ${m.carbs}g · F ${m.fat}g</span></div>
       <span class="cal-badge ${m.junk ? 'junk' : ''}">${m.calories} kcal</span>
       ${withDelete ? `<button class="del-btn" data-delete-id="${m.id}" aria-label="Remove"><i data-lucide="trash-2"></i></button>` : ''}
     </div>`;
@@ -439,16 +525,82 @@ document.addEventListener('DOMContentLoaded', () => {
   let selDay = todayIdx();
   let planBusy = false;
 
-  async function generatePlan(note) {
-    const data = await api('/api/plan', { profile: profileForAI(), note: note || '' });
-    if (data.error) throw new Error(data.error);
+  function normalizePlan(data) {
     const byName = {};
     (data.days || []).forEach(d => { byName[String(d.day || '').slice(0, 3).toLowerCase()] = d; });
-    data.days = DAY_NAMES.map((n, i) => byName[n.toLowerCase()] || data.days[i] || { day: n, focus: 'Rest', rest: true, exercises: [] });
+    data.days = DAY_NAMES.map((n, i) => byName[n.toLowerCase()] || (data.days || [])[i] || { day: n, focus: 'Rest', rest: true, exercises: [] });
     data.days.forEach((d, i) => { d.day = DAY_NAMES[i]; d.exercises = Array.isArray(d.exercises) ? d.exercises : []; });
     data.created = today();
-    LS.set(K.plan, data);
     return data;
+  }
+  const compactPlan = plan => plan ? { name: plan.name, days: plan.days.map(d => ({ day: d.day, focus: d.focus, rest: !!d.rest, exercises: (d.exercises || []).map(e => ({ name: e.name, sets: e.sets, reps: e.reps, rest_sec: e.rest_sec, cue: e.cue })) })) } : null;
+
+  // propose = true: store as a pending change the user must accept (plan mode).
+  async function generatePlan(note, propose = false) {
+    const current = LS.get(K.plan, null);
+    const data = await api('/api/plan', { profile: profileForAI(), note: note || '', current_plan: propose ? compactPlan(current) : null });
+    if (data.error) throw new Error(data.error);
+    const plan = normalizePlan(data);
+    if (propose && current) setProposal(plan, data.summary || 'Updated plan', 'train');
+    else LS.set(K.plan, plan);
+    return plan;
+  }
+
+  // ── Plan mode: pending changes the user accepts or rejects
+  function setProposal(plan, summary, from) {
+    const old = LS.get(K.proposal, null);
+    if (old) markProposalCards(old.id, 'Replaced by a newer change');
+    const pr = { id: `p${Date.now().toString(36)}`, plan, summary, from, created: Date.now() };
+    LS.set(K.proposal, pr);
+    return pr;
+  }
+  function markProposalCards(id, status) {
+    const hist = getCoach();
+    let changed = false;
+    hist.forEach(m => { if (m.role === 'card' && m.card.proposalId === id && !m.card.status) { m.card.status = status; changed = true; } });
+    if (changed) LS.set(K.coach, hist);
+  }
+  function resolveProposal(id, accept) {
+    const pr = LS.get(K.proposal, null);
+    if (!pr || pr.id !== id) { showToast('That change is no longer pending.'); return; }
+    if (accept) { LS.set(K.plan, pr.plan); selDay = todayIdx(); showToast('Plan updated. Chak de!'); }
+    else showToast('Rejected. Your plan is unchanged.');
+    localStorage.removeItem(K.proposal);
+    markProposalCards(id, accept ? 'Accepted' : 'Rejected');
+    if (currentView === 'Train') renderTrain();
+    if (currentView === 'Coach') renderCoach();
+    if (currentView === 'Home') renderHome();
+  }
+  function planDiffHtml(oldP, newP) {
+    if (!oldP) return newP.days.map(d => `<div class="pd-row"><b>${d.day}</b><div>${escapeHtml(d.focus || (d.rest ? 'Rest' : ''))}</div></div>`).join('');
+    const rows = newP.days.map((d, i) => {
+      const o = oldP.days[i] || { exercises: [] };
+      const on = (o.exercises || []).map(e => e.name), nn = d.exercises.map(e => e.name);
+      const added = nn.filter(n => !on.includes(n)), removed = on.filter(n => !nn.includes(n));
+      const dose = d.exercises.filter(e => { const x = (o.exercises || []).find(y => y.name === e.name); return x && (String(x.sets) !== String(e.sets) || String(x.reps) !== String(e.reps)); });
+      if ((o.focus || '') === (d.focus || '') && !!o.rest === !!d.rest && !added.length && !removed.length && !dose.length) return '';
+      return `<div class="pd-row"><b>${d.day}</b><div>
+        ${(o.focus || '') !== (d.focus || '') ? `<span class="pd-old">${escapeHtml(o.focus || 'Rest')}</span> → ` : ''}<span>${escapeHtml(d.focus || (d.rest ? 'Rest' : ''))}</span>
+        ${added.map(n => `<div class="pd-add">+ ${escapeHtml(n)}</div>`).join('')}
+        ${removed.map(n => `<div class="pd-rem">− ${escapeHtml(n)}</div>`).join('')}
+        ${dose.map(e => `<div class="pd-chg">~ ${escapeHtml(e.name)}: ${escapeHtml(e.sets)} × ${escapeHtml(e.reps)}</div>`).join('')}
+      </div></div>`;
+    }).join('');
+    return rows || '<p class="muted-sm">Same exercises, small tweaks to cues or rest.</p>';
+  }
+  function proposalHtml(pr) {
+    return `<span class="ac-label">Plan change · review before it applies</span>
+      <strong class="pd-title">${escapeHtml(pr.plan.name || 'Your plan')}</strong>
+      ${pr.summary ? `<p class="muted-sm">${escapeHtml(pr.summary)}</p>` : ''}
+      <div class="plan-diff">${planDiffHtml(LS.get(K.plan, null), pr.plan)}</div>
+      <div class="pd-actions">
+        <button class="pill-btn pill-kesri" data-accept="${pr.id}"><i data-lucide="check"></i><span>Accept</span></button>
+        <button class="pill-btn pill-ghost" data-reject="${pr.id}"><i data-lucide="x"></i><span>Reject</span></button>
+      </div>`;
+  }
+  function bindProposal(root) {
+    root.querySelectorAll('[data-accept]').forEach(b => b.addEventListener('click', () => resolveProposal(b.dataset.accept, true)));
+    root.querySelectorAll('[data-reject]').forEach(b => b.addEventListener('click', () => resolveProposal(b.dataset.reject, false)));
   }
 
   function weekDates() {
@@ -484,7 +636,9 @@ document.addEventListener('DOMContentLoaded', () => {
     const checks = (LS.get(K.checks, {})[today()]) || [];
     const wp = weightProgress();
 
+    const pending = LS.get(K.proposal, null);
     root.innerHTML = `
+      ${pending ? `<div class="card proposal-card">${proposalHtml(pending)}</div>` : ''}
       <div class="train-head">
         <span class="kicker">Training plan</span>
         <h2>${escapeHtml(plan.name || 'Your Soorma plan')}</h2>
@@ -529,8 +683,9 @@ document.addEventListener('DOMContentLoaded', () => {
 
       <div class="card rebuild">
         <span class="section-label">Change the plan</span>
+        <p class="muted-sm">Soorma drafts the change, you review it and accept or reject. You can also just ask him in the Soorma tab.</p>
         <textarea id="planNote" placeholder="e.g. only 3 days this week, my knee hurts, no barbell"></textarea>
-        <button class="pill-btn pill-ghost" id="rebuildBtn" ${planBusy ? 'disabled' : ''}>${planBusy ? 'Forging…' : 'Rebuild plan'}</button>
+        <button class="pill-btn pill-ghost" id="rebuildBtn" ${planBusy ? 'disabled' : ''}>${planBusy ? 'Drafting…' : 'Draft changes'}</button>
         <p class="ob-err" id="planErr"></p>
       </div>`;
 
@@ -566,6 +721,7 @@ document.addEventListener('DOMContentLoaded', () => {
       renderTrain();
     });
     $('rebuildBtn').addEventListener('click', () => rebuildPlan($('planNote').value.trim()));
+    bindProposal(root);
     icons();
   }
 
@@ -574,9 +730,10 @@ document.addEventListener('DOMContentLoaded', () => {
     planBusy = true;
     renderTrain();
     try {
-      await generatePlan(note);
+      const hadPlan = !!LS.get(K.plan, null);
+      await generatePlan(note, hadPlan);
       selDay = todayIdx();
-      showToast('New plan forged.');
+      showToast(hadPlan ? 'Draft ready. Review it at the top.' : 'New plan forged.');
     } catch (err) {
       planBusy = false;
       renderTrain();
@@ -584,12 +741,14 @@ document.addEventListener('DOMContentLoaded', () => {
       return;
     }
     planBusy = false;
-    if (currentView === 'Train') renderTrain();
+    if (currentView === 'Train') { renderTrain(); $('mainContent').scrollTop = 0; }
   }
 
   // ═══════════════ SOORMA AI (coach) ═══════════════
+  // Soorma can act: log / edit / delete meals (with Undo) and propose plan changes (accept / reject).
   let coachBusy = false;
   const getCoach = () => LS.get(K.coach, []);
+  const undoFns = {};
   function coachBubble(role, text, cls = '') {
     const b = document.createElement('div');
     b.className = `bubble ${role} ${cls}`.trim();
@@ -597,32 +756,163 @@ document.addEventListener('DOMContentLoaded', () => {
     $('coachThread').appendChild(b);
     return b;
   }
+  function coachNote(text) {
+    const n = document.createElement('div');
+    n.className = 'coach-note';
+    n.innerHTML = `<i data-lucide="brain"></i><span>${escapeHtml(text)}</span>`;
+    $('coachThread').appendChild(n);
+  }
+  function renderCard(card) {
+    const el = document.createElement('div');
+    el.className = `action-card ${card.kind}`;
+    el.dataset.cardId = card.id;
+    if (card.kind === 'plan') {
+      const pr = LS.get(K.proposal, null);
+      if (!card.status && pr && pr.id === card.proposalId) {
+        el.innerHTML = proposalHtml(pr);
+        bindProposal(el);
+      } else {
+        el.innerHTML = `<span class="ac-label">Plan change</span><strong class="pd-title">${escapeHtml(card.summary || 'Plan change')}</strong>
+          <span class="ac-status">${escapeHtml(card.status || 'No longer pending')}</span>`;
+      }
+    } else {
+      el.innerHTML = `
+        <div class="ac-img">${card.img ? `<img src="${escapeHtml(card.img)}" alt="" onerror="this.remove()">` : `<i data-lucide="${card.kind === 'error' ? 'alert-circle' : 'utensils'}"></i>`}</div>
+        <div class="ac-body">
+          <span class="ac-label">${escapeHtml(card.label)}</span>
+          <strong>${escapeHtml(card.title)}</strong>
+          ${card.meta ? `<span class="ac-meta">${escapeHtml(card.meta)}</span>` : ''}
+          ${card.img && card.imgSource ? `<span class="ac-credit">Photo: ${escapeHtml(card.imgSource)}</span>` : ''}
+        </div>
+        ${card.undone ? '<span class="ac-status">Undone</span>' : undoFns[card.id] ? '<button class="pill-btn pill-ghost pill-sm ac-undo">Undo</button>' : ''}`;
+      const u = el.querySelector('.ac-undo');
+      if (u) u.addEventListener('click', () => {
+        const fn = undoFns[card.id];
+        if (!fn) return;
+        fn(); delete undoFns[card.id];
+        const hist = getCoach();
+        hist.forEach(m => { if (m.role === 'card' && m.card.id === card.id) m.card.undone = true; });
+        LS.set(K.coach, hist);
+        u.replaceWith(Object.assign(document.createElement('span'), { className: 'ac-status', textContent: 'Undone' }));
+        renderFuel(); renderJourney();
+        showToast('Undone');
+      });
+    }
+    $('coachThread').appendChild(el);
+    icons();
+    return el;
+  }
   function scrollCoach() { const m = $('mainContent'); m.scrollTop = m.scrollHeight; }
   function renderCoach() {
     const thread = $('coachThread');
     thread.innerHTML = '';
     const p = getProfile();
-    coachBubble('ai', `Sat Sri Akaal${p.name ? `, ${p.name}` : ', veer'}. No excuses in here. Food or training, what do you need?`);
-    getCoach().forEach(m => coachBubble(m.role, m.text));
+    coachBubble('ai', `Sat Sri Akaal${p.name ? `, ${p.name}` : ', veer'}. No excuses in here. Ask about food or training, tell me what you ate and I'll log it, or tell me what to change in your plan.`);
+    getCoach().forEach(m => {
+      if (m.role === 'card') renderCard(m.card);
+      else if (m.role === 'note') coachNote(m.text);
+      else coachBubble(m.role, m.text, m.cls || '');
+    });
     $('coachChips').hidden = getCoach().length > 0;
+    icons();
     setTimeout(scrollCoach, 30);
   }
   function coachContext() {
     const g = getGoals();
-    const meals = getDailyMeals();
-    const sum = k => Math.round(meals.reduce((a, m) => a + (m[k] || 0), 0));
+    const todays = getDailyMeals();
+    const sum = k => Math.round(todays.reduce((a, m) => a + (m[k] || 0), 0));
     const plan = LS.get(K.plan, null);
     const d = plan?.days?.[todayIdx()];
     const pr = getProg();
+    const p = getProfile();
+    const meals = recentMeals(7).slice(0, 35);
+    const counts = {};
+    meals.forEach(m => (m.items?.length ? m.items.map(i => i.name) : [m.title]).forEach(n => { const k = String(n).toLowerCase(); counts[k] = (counts[k] || 0) + 1; }));
+    const fmt = ts => new Date(ts).toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
+    const scans = getHistory().filter(h => Date.now() - new Date(h.timestamp).getTime() < 48 * 3600e3).slice(0, 8);
     return {
-      date: today(),
-      eaten_today: { calories: sum('calories'), protein_g: sum('protein'), carbs_g: sum('carbs'), fat_g: sum('fat'), meals: meals.map(m => m.title) },
+      now: fmt(Date.now()),
+      today: today(),
+      eaten_today: { calories: sum('calories'), protein_g: sum('protein'), carbs_g: sum('carbs'), fat_g: sum('fat') },
       targets: { calories: g.cal, protein_g: g.p, carbs_g: g.c, fat_g: g.f },
-      xp: pr.xp, rank: rankFor(pr.xp).name, streak_days: streakCount(), lucha_pct: luchaPct(),
-      todays_training: d ? { focus: d.focus, rest: !!d.rest, done: !!LS.get(K.workouts, {})[today()], exercises: (d.exercises || []).map(e => e.name) } : null,
-      plan_name: plan?.name || null,
+      food_log_7_days: meals.map(m => ({
+        meal_id: String(m.id), date: m.date, time: m.time, title: m.title, source: m.source || 'scan',
+        calories: m.calories, protein_g: m.protein, carbs_g: m.carbs, fat_g: m.fat, junk: !!m.junk,
+        items: (m.items || []).map(i => `${i.name}${i.portion ? ` (${i.portion})` : ''}`),
+      })),
+      recent_scans_48h: scans.map(h => ({
+        when: fmt(h.timestamp), meal: h.items, calories: Math.round(h.calories), logged: !!h.logged,
+        items: (h.fullData?.items || []).map(i => `${i.name}${i.portion ? ` (${i.portion})` : ''}`), junk: !!h.fullData?.junk,
+      })),
+      frequent_foods: Object.entries(counts).filter(([, c]) => c > 1).sort((a, b) => b[1] - a[1]).slice(0, 10).map(([n, c]) => `${n} x${c}`),
+      progress: { xp: pr.xp, rank: rankFor(pr.xp).name, streak_days: streakCount(), lucha_pct: luchaPct() },
+      weight: { current_kg: p.weightKg ? Math.round(p.weightKg * 10) / 10 : null, target_kg: p.targetKg ? Math.round(p.targetKg * 10) / 10 : null },
+      todays_training: d ? { focus: d.focus, rest: !!d.rest, done: !!LS.get(K.workouts, {})[today()] } : null,
+      current_plan: compactPlan(plan),
+      pending_plan_change: LS.get(K.proposal, null)?.summary || null,
     };
   }
+
+  function resolveDate(s) {
+    s = String(s || 'today').toLowerCase();
+    if (s === 'yesterday') return daysAgo(1);
+    if (/^\d{4}-\d{2}-\d{2}$/.test(s) && s <= today() && s >= daysAgo(7)) return s;
+    return today();
+  }
+  const macroLine = e => `${e.calories} kcal · P ${e.protein}g · C ${e.carbs}g · F ${e.fat}g`;
+
+  // Execute Soorma's actions. Returns cards to show; images are attached afterwards.
+  function applyActions(actions) {
+    const out = [];
+    actions.forEach((a, i) => {
+      const cid = `c${Date.now().toString(36)}${i}`;
+      if (a.type === 'log_meal') {
+        const date = resolveDate(a.date);
+        const t = itemTotals(a.items);
+        const entry = { id: Date.now() + i, time: a.time || nowTime(), title: a.title, items: a.items, ...t, junk: !!a.junk, source: 'soorma', thumbnail: '' };
+        if (!saveMeal(entry, date)) { out.push({ card: { id: cid, kind: 'error', label: 'Not logged', title: 'Browser storage is full' } }); return; }
+        const xp = date === today() ? awardMealXP(entry) : '';
+        undoFns[cid] = () => { const f = findMeal(entry.id); if (f) { f.list.splice(f.idx, 1); LS.set(K.daily(f.date), f.list); } };
+        out.push({ card: { id: cid, kind: 'meal', label: `${date === today() ? 'Logged' : `Logged for ${date === daysAgo(1) ? 'yesterday' : date}`}${xp}`, title: entry.title, meta: macroLine(entry), img: '' }, mealId: entry.id, imageQuery: a.image_query || a.title });
+      } else if (a.type === 'edit_meal') {
+        const f = findMeal(a.meal_id);
+        if (!f) { out.push({ card: { id: cid, kind: 'error', label: 'Could not edit', title: "Couldn't find that meal in the last 7 days" } }); return; }
+        const before = JSON.parse(JSON.stringify(f.meal));
+        const t = itemTotals(a.items);
+        Object.assign(f.meal, { title: a.title, items: a.items, ...t, junk: !!a.junk, edited: true });
+        f.list[f.idx] = f.meal;
+        LS.set(K.daily(f.date), f.list);
+        undoFns[cid] = () => { const g = findMeal(before.id); if (g) { g.list[g.idx] = before; LS.set(K.daily(g.date), g.list); } };
+        const needImg = !f.meal.thumbnail || f.meal.source === 'soorma';
+        out.push({ card: { id: cid, kind: 'meal', label: `Updated (was ${before.title})`, title: f.meal.title, meta: macroLine(f.meal), img: needImg ? '' : f.meal.thumbnail }, mealId: f.meal.id, imageQuery: needImg ? (a.image_query || a.title) : null });
+      } else if (a.type === 'delete_meal') {
+        const f = findMeal(a.meal_id);
+        if (!f) return;
+        const removed = f.list.splice(f.idx, 1)[0];
+        LS.set(K.daily(f.date), f.list);
+        undoFns[cid] = () => { const list = getDailyMeals(f.date); list.splice(Math.min(f.idx, list.length), 0, removed); LS.set(K.daily(f.date), list); };
+        out.push({ card: { id: cid, kind: 'meal', label: 'Removed from log', title: removed.title, meta: macroLine(removed), img: removed.thumbnail || '' } });
+      } else if (a.type === 'propose_plan') {
+        const pr = setProposal(normalizePlan(a.plan), a.summary, 'chat');
+        out.push({ card: { id: cid, kind: 'plan', proposalId: pr.id, summary: a.summary || 'Plan change' } });
+      }
+    });
+    return out;
+  }
+
+  async function attachImage(r) {
+    const url = await fetchMealImage(r.imageQuery);
+    if (!url) return;
+    const f = findMeal(r.mealId);
+    if (f) { f.meal.thumbnail = url; f.list[f.idx] = f.meal; LS.set(K.daily(f.date), f.list); }
+    const hist = getCoach();
+    hist.forEach(m => { if (m.role === 'card' && m.card.id === r.card.id) { m.card.img = url; m.card.imgSource = 'Wikipedia'; } });
+    LS.set(K.coach, hist);
+    const el = document.querySelector(`[data-card-id="${r.card.id}"] .ac-img`);
+    if (el) el.innerHTML = `<img src="${escapeHtml(url)}" alt="" onerror="this.remove()">`;
+    renderFuel();
+  }
+
   async function sendCoach(text) {
     if (coachBusy) return;
     unlockVideo();
@@ -634,12 +924,33 @@ document.addEventListener('DOMContentLoaded', () => {
     const typing = coachBubble('ai', 'Soorma is typing…', 'typing');
     scrollCoach();
     try {
-      const data = await api('/api/coach', { message: text, history: hist.slice(-10), profile: profileForAI(), context: coachContext() });
+      const data = await api('/api/coach', {
+        message: text,
+        history: hist.filter(m => m.role === 'user' || m.role === 'ai').slice(-10),
+        profile: profileForAI(),
+        context: coachContext(),
+      });
       typing.remove();
       if (data.error) { coachBubble('ai', data.error, 'error'); return; }
-      hist.push({ role: 'user', text }, { role: 'ai', text: data.reply });
-      LS.set(K.coach, hist.slice(-40));
-      coachBubble('ai', data.reply, data.verdict === 'lucha' ? 'shame' : data.verdict === 'soorma' ? 'praise' : '');
+      const cls = data.verdict === 'lucha' ? 'shame' : data.verdict === 'soorma' ? 'praise' : '';
+      hist.push({ role: 'user', text }, { role: 'ai', text: data.reply, cls });
+      coachBubble('ai', data.reply, cls);
+
+      if (data.memory_remove?.length) removeMemory(data.memory_remove);
+      const learned = addMemory(data.memory_add || []);
+
+      const results = applyActions(data.actions || []);
+      results.forEach(r => { hist.push({ role: 'card', card: r.card }); renderCard(r.card); });
+      if (learned.length) {
+        const note = `Soorma will remember: ${learned.join(' · ')}`;
+        hist.push({ role: 'note', text: note });
+        coachNote(note);
+      }
+      LS.set(K.coach, hist.slice(-60));
+      results.filter(r => r.imageQuery).forEach(attachImage);
+      if (results.length) { renderFuel(); renderJourney(); }
+      icons();
+
       if (data.verdict === 'lucha') showShame('SHAMEFUL, SHAMEFUL, SHAMEFUL.', 'A Soorma doesn\'t even ask that.');
       if (data.verdict === 'soorma') akaal('That\'s Soorma behaviour. Keep it up.', 'flex');
     } catch {
@@ -660,7 +971,7 @@ document.addEventListener('DOMContentLoaded', () => {
   });
   document.querySelectorAll('#coachChips .chip').forEach(c => c.addEventListener('click', () => sendCoach(c.dataset.q)));
   $('coachClear').addEventListener('click', () => {
-    if (!getCoach().length || confirm('Start a new chat?')) { LS.set(K.coach, []); renderCoach(); }
+    if (!getCoach().length || confirm('Start a new chat? Soorma keeps his memory and your log.')) { LS.set(K.coach, []); renderCoach(); }
   });
 
   // ═══════════════ ME (profile form) ═══════════════
@@ -689,6 +1000,7 @@ document.addEventListener('DOMContentLoaded', () => {
     renderTargetCard();
     const q = LS.get(K.quiz, null);
     $('meStart').textContent = q ? `Started at ${q.luchaPct}% Lucha` : 'Chardi Kala';
+    renderMemory();
   }
   function readProfileForm() {
     const p = getProfile();
@@ -725,6 +1037,25 @@ document.addEventListener('DOMContentLoaded', () => {
   }
   pf.units.addEventListener('change', () => { const p = getProfile(); p.units = pf.units.value; saveProfile(p); fillProfileForm(); });
   Object.entries(pf).forEach(([k, el]) => { if (k !== 'units') { el.addEventListener('input', readProfileForm); el.addEventListener('change', readProfileForm); } });
+  function renderMemory() {
+    const mem = getMemory();
+    $('memList').innerHTML = mem.length ? mem.slice().reverse().map(m => `<div class="mem-item"><span>${escapeHtml(m.text)}</span>
+      <button class="del-btn" data-mem="${m.id}" aria-label="Forget"><i data-lucide="x"></i></button></div>`).join('')
+      : '<p class="muted-sm">Nothing yet. Chat with Soorma or add something below.</p>';
+    $('memList').querySelectorAll('[data-mem]').forEach(b => b.addEventListener('click', () => { removeMemory([b.dataset.mem]); renderMemory(); }));
+    $('memClear').hidden = !mem.length;
+    icons();
+  }
+  $('memForm').addEventListener('submit', e => {
+    e.preventDefault();
+    const t = $('memInput').value.trim();
+    if (!t) return;
+    addMemory([t]);
+    $('memInput').value = '';
+    renderMemory();
+    showToast('Soorma will remember that.');
+  });
+  $('memClear').addEventListener('click', () => { if (confirm("Wipe everything Soorma remembers about you?")) { LS.set(K.memory, []); renderMemory(); } });
   $('meDaily').addEventListener('click', openDaily);
   $('meHistory').addEventListener('click', openHistory);
   $('meInstall').addEventListener('click', () => $('installModal').classList.add('open'));
@@ -1312,33 +1643,15 @@ document.addEventListener('DOMContentLoaded', () => {
   let logLock = false;
   $('logMealBtn').addEventListener('click', () => {
     if (!currentRawData || logLock) return;
-    const m = currentMultiplier, T = currentRawData.totals || {};
+    const m = currentMultiplier;
     const entry = {
-      id: Date.now(),
-      time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
-      title: currentRawData.meal_name || (currentRawData.items || []).map(i => i.name).slice(0, 2).join(' & ') || 'Meal',
-      thumbnail: currentImageData?.thumb || '',
-      calories: Math.round((T.calories || 0) * m),
-      protein: Math.round((T.protein_g || 0) * m),
-      carbs: Math.round((T.carbs_g || 0) * m),
-      fat: Math.round((T.fat_g || 0) * m * 10) / 10,
-      junk: !!currentRawData.junk,
+      id: Date.now(), time: nowTime(), thumbnail: currentImageData?.thumb || '',
+      ...mealFromAnalysis(currentRawData, m), source: 'scan', scanId: currentHistoryId, multiplier: m,
     };
-    const meals = getDailyMeals();
-    meals.unshift(entry);
-    if (!LS.set(K.daily(today()), meals)) { showToast("Couldn't save. Browser storage is full."); return; }
-
-    if (entry.junk) {
-      addXP(-15);
-      showToast('Logged. -15 XP. Lucha move.');
-    } else {
-      const n = meals.filter(x => !x.junk).length;
-      const got = n <= 5 ? addXP(10, `meal-${n}-${today()}`) : 0;
-      showToast(`Logged ${entry.calories} kcal${got ? ' · +10 XP' : ''}`);
-      const g = getGoals();
-      const prot = meals.reduce((a, x) => a + (x.protein || 0), 0);
-      if (prot >= g.p && addXP(25, `protein-${today()}`)) setTimeout(() => akaal(`Protein target smashed. +25 XP.`, 'flex'), 900);
-    }
+    if (!saveMeal(entry)) { showToast("Couldn't save. Browser storage is full."); return; }
+    const xp = awardMealXP(entry);
+    showToast(entry.junk ? 'Logged. -15 XP. Lucha move.' : `Logged ${entry.calories} kcal${xp}`);
+    markScanLogged(currentHistoryId, entry.id);
     renderFuel();
     logLock = true;
     $('logMealBtn').innerHTML = '<i data-lucide="check"></i><span>Logged</span>';
@@ -1408,6 +1721,13 @@ document.addEventListener('DOMContentLoaded', () => {
     updateRecentScans();
     return entry.id;
   }
+  function markScanLogged(id, mealId) {
+    const history = getHistory();
+    const h = history.find(x => x.id === id);
+    if (!h) return;
+    Object.assign(h, { logged: true, mealId });
+    LS.set(K.history, history);
+  }
   function updateHistoryEntry(id, data) {
     const history = getHistory();
     const h = history.find(x => x.id === id);
@@ -1415,6 +1735,11 @@ document.addEventListener('DOMContentLoaded', () => {
     Object.assign(h, { summary: data.summary || '', calories: data.totals?.calories || 0, items: data.meal_name || h.items, fullData: data });
     LS.set(K.history, history);
     updateRecentScans();
+    // If this scan was already logged, the logged meal follows the correction.
+    if (h.mealId) {
+      const f = findMeal(h.mealId);
+      if (f) { Object.assign(f.meal, mealFromAnalysis(data, f.meal.multiplier || 1)); f.list[f.idx] = f.meal; LS.set(K.daily(f.date), f.list); renderFuel(); }
+    }
   }
   function openScan(h) {
     if (!h?.fullData) return;

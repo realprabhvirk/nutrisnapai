@@ -5,6 +5,8 @@ const SYSTEM = `${VOICE}
 
 You also have registered-dietitian-level nutrition knowledge. You read photos of food and drinks and return accurate estimates. The numbers must be objective and accurate; only the summary, tip, insights and roast carry your voice.
 
+Use Soorma's memory about the user (in the profile) to resolve ambiguity: if they usually drink buffalo milk and the photo shows a glass of milk, assume buffalo milk and say so in the summary.
+
 Steps:
 1. Identify every visible item (ingredients, drinks, sauces, garnishes).
 2. Estimate realistic portions from plate, cup and utensil scale.

@@ -520,3 +520,45 @@ img { display: block; }
 .pill-ghost { border: 1.5px solid var(--border); box-shadow: inset 0 -2px 0 var(--border); }
 .pill-danger { box-shadow: inset 0 -2px 0 #F2C3BE; }
 .pill-btn:active { transform: translateY(2px); }
+
+/* ── iPhone: inputs under 16px make Safari zoom the whole page ── */
+input, select, textarea { font-size: 16px !important; }
+.bubble { overflow-wrap: anywhere; }
+
+/* ── Soorma action cards ── */
+.action-card { align-self: stretch; display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--card); border: 1px solid var(--border); border-left: 4px solid var(--kesri); border-radius: var(--r-md); box-shadow: var(--shadow); }
+.action-card.error { border-left-color: var(--fat); }
+.action-card.plan { flex-direction: column; align-items: stretch; gap: 6px; border-left-color: var(--text); }
+.ac-img { width: 50px; height: 50px; border-radius: 10px; overflow: hidden; background: var(--input); flex-shrink: 0; display: flex; align-items: center; justify-content: center; color: var(--dim); }
+.ac-img img { width: 100%; height: 100%; object-fit: cover; }
+.ac-img svg { width: 22px; height: 22px; }
+.ac-body { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ac-body strong { font-size: .9rem; }
+.ac-label { font-size: .68rem; font-weight: 800; text-transform: uppercase; letter-spacing: .6px; color: var(--kesri-dark); }
+.action-card.error .ac-label { color: var(--fat); }
+.action-card.plan .ac-label { color: var(--muted); }
+.ac-meta { font-size: .74rem; color: var(--muted); }
+.ac-credit { font-size: .64rem; color: var(--dim); }
+.ac-status { font-size: .74rem; font-weight: 700; color: var(--muted); }
+.coach-note { align-self: center; display: flex; align-items: center; gap: 6px; max-width: 92%; padding: 6px 12px; border-radius: var(--r-full); background: var(--input); font-size: .74rem; font-weight: 600; color: var(--muted); }
+.coach-note svg { width: 14px; height: 14px; flex-shrink: 0; color: var(--kesri-dark); }
+
+/* ── Plan mode ── */
+.proposal-card { border: 2px solid var(--kesri); display: flex; flex-direction: column; gap: 6px; }
+.pd-title { font-family: var(--serif); font-size: 1.05rem; }
+.plan-diff { display: flex; flex-direction: column; gap: 6px; margin: 4px 0; }
+.pd-row { display: grid; grid-template-columns: 38px 1fr; gap: 8px; padding: 8px 10px; background: var(--input); border-radius: var(--r-sm); font-size: .84rem; }
+.pd-row b { font-weight: 800; }
+.pd-old { color: var(--dim); text-decoration: line-through; }
+.pd-add { color: var(--good); font-weight: 600; font-size: .8rem; }
+.pd-rem { color: var(--fat); font-weight: 600; font-size: .8rem; }
+.pd-chg { color: var(--kesri-dark); font-weight: 600; font-size: .8rem; }
+.pd-actions { display: flex; gap: 8px; margin-top: 4px; }
+.pd-actions .pill-btn { flex: 1; height: 44px; }
+
+/* ── Memory ── */
+.mem-list { display: flex; flex-direction: column; gap: 6px; }
+.mem-item { display: flex; align-items: center; gap: 8px; padding: 8px 6px 8px 12px; background: var(--input); border-radius: var(--r-sm); font-size: .86rem; }
+.mem-item span { flex: 1; }
+.meal-thumb { display: flex; align-items: center; justify-content: center; color: var(--dim); }
+.meal-thumb svg { width: 20px; height: 20px; }

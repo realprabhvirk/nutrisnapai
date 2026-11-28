@@ -169,12 +169,12 @@
         <div class="coach-dock">
           <div class="chips" id="coachChips">
             <button class="chip" data-q="What should I eat for the rest of today?">What should I eat today?</button>
+            <button class="chip" data-q="I forgot to take a photo. I had 2 rotis with dal and a glass of milk for lunch, log it.">Log a meal without a photo</button>
+            <button class="chip" data-q="Make my training plan harder.">Make my plan harder</button>
             <button class="chip" data-q="Give me high protein Punjabi meal ideas.">High protein desi meals</button>
-            <button class="chip" data-q="I skipped my workout today. What now?">I skipped my workout</button>
-            <button class="chip" data-q="How do I fix my sleep?">Fix my sleep</button>
           </div>
           <form class="ask-form" id="coachForm">
-            <input type="text" id="coachInput" placeholder="Ask Soorma…" autocomplete="off">
+            <input type="text" id="coachInput" placeholder="Ask, log a meal, or change your plan…" autocomplete="off">
             <button type="submit" class="ask-btn" id="coachSend" aria-label="Send"><i data-lucide="arrow-up"></i></button>
           </form>
         </div>
@@ -232,6 +232,19 @@
         </div>
 
         <div class="target-card" id="pfTargetCard"></div>
+
+        <div class="card">
+          <div class="section-label-row">
+            <span class="section-label">Soorma's memory</span>
+            <button class="link-btn" id="memClear">Clear</button>
+          </div>
+          <p class="muted-sm" style="margin-bottom:10px">What Soorma has learned about you. He uses it in every chat and scan, so you don't repeat yourself.</p>
+          <div class="mem-list" id="memList"></div>
+          <form class="weight-log" id="memForm">
+            <input id="memInput" type="text" maxlength="200" placeholder="e.g. I drink buffalo milk every morning">
+            <button class="pill-btn pill-primary" type="submit">Add</button>
+          </form>
+        </div>
 
         <div class="me-actions">
           <button class="row-btn" id="meDaily"><i data-lucide="utensils"></i><span>Today's log</span><i data-lucide="chevron-right"></i></button>

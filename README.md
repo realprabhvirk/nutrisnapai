@@ -24,7 +24,12 @@ npx wrangler pages dev . --binding GEMINI_API_KEY=your-key
 - `POST /api/ask` — `{ question, analysis, profile, history }` → `{ reply, analysis }` (re-analysis when the user corrects the meal)
 - `POST /api/recipe` — `{ suggestion, analysis, profile }` → method for one improvement
 - `POST /api/plan` — `{ profile, note }` → 7-day training plan
-- `POST /api/coach` — `{ message, history, profile, context }` → `{ reply }` (Soorma AI chat)
+- `POST /api/coach` — `{ message, history, profile, context }` → `{ verdict, reply, actions, memory_add, memory_remove }`. Actions: `log_meal`, `edit_meal`, `delete_meal`, `propose_plan` (plan changes are only applied when the user taps Accept)
+- `GET /api/image?q=` — finds a food photo on Wikipedia / Wikimedia Commons for meals logged without a photo (edge-cached)
+
+## Memory
+
+Soorma's memory (`sucha_memory` in localStorage) holds durable facts he learns in chat (habits, usual foods and portions, preferences). It's sent with every AI call, together with the last 7 days of meals, scans from the last 48 hours and frequently eaten foods. Users can view, add and delete memories in Me.
 
 ## Updates
 
